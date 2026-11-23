@@ -1,8 +1,9 @@
 import { Concept } from "@/app/models/entities/concepts";
 import { DibbsValueSet } from "@/app/models/entities/valuesets";
 import { ErsdConceptType, ersdToDibbsConceptMap } from "@/constants";
-import { BundleEntry, ValueSet as FhirValueSet } from "fhir/r4";
+import { BundleEntry, ValueSet as FhirValueSet, Parameters } from "fhir/r4";
 import { ErsdCondition, ErsdPayload } from "./utils";
+import { ConditionStruct } from "@/app/backend/db-creation/seedSqlStructs";
 
 /**
  * Helper function to clean URL info from code system data
@@ -199,4 +200,24 @@ export function createErsdPayload(
     conditions: conditions,
     oidToErsdResourceMap: oidToErsdResourceMap,
   } as ErsdPayload;
+}
+
+export function composeConditionStruct(
+  params: Parameters,
+  condition: ErsdCondition,
+): ConditionStruct {
+  const versionHolder = (params.parameter || []).find(
+    (p) => p.name === "version",
+  );
+  const versionArray = (versionHolder?.valueString || "").split("/");
+  // fallback to empty string when VSAC doesn't return something
+  const version = versionArray[versionArray.length - 1] ?? "";
+
+  return {
+    id: condition.code,
+    system: condition.system,
+    name: condition.text,
+    version: version,
+    category: "",
+  };
 }

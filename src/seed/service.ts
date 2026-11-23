@@ -1,7 +1,7 @@
-import { OperationOutcome, ValueSet } from "fhir/r4";
+import { OperationOutcome, ValueSet, Parameters } from "fhir/r4";
 import { ConditionStruct } from "@/app/backend/db-creation/seedSqlStructs";
 import { INVALID_API_KEY_LITERAL, MISSING_API_KEY_LITERAL } from "@/constants";
-import { createErsdPayload } from "./process-data";
+import { composeConditionStruct, createErsdPayload } from "./process-data";
 import {
   VSAC_MAX_FETCH_RETRIES,
   VSAC_RETRY_BASE_DELAY_MS,
@@ -14,6 +14,7 @@ import {
   isParameters,
   VSAC_FETCH_BATCH_SIZE,
   VSAC_BATCH_DELAY_MS,
+  ErsdCondition,
 } from "./utils";
 import { getERSD, getVsacCondition, getVsacValueSet } from "./api-calls";
 
@@ -44,18 +45,20 @@ export async function fetchAndProcessErsdResources() {
  * retried the same way, falling back to the prior best-effort struct on the
  * final attempt. Non-transport failures (e.g. a missing API key) are re-thrown
  * immediately since retrying won't help.
- * @param cString The "code*system*text" representation of the condition.
+ * @param conditionInfo Object representation of the condition as fetched from the eRSD.
  * @returns The assembled ConditionStruct ready for DB insertion.
  */
 export async function fetchConditionWithRetry(
-  cString: string,
-): Promise<ConditionStruct> {
-  const c = cString.split("*");
+  conditionInfo: ErsdCondition,
+): Promise<Parameters> {
   let lastError: unknown;
 
   for (let attempt = 0; attempt <= VSAC_MAX_FETCH_RETRIES; attempt++) {
     try {
-      const vsacCondition = await getVsacCondition(c[0], c[1]);
+      const vsacCondition = await getVsacCondition(
+        conditionInfo.code,
+        conditionInfo.system,
+      );
 
       // getVSACValueSet doesn't throw on a non-200 from VSAC; it resolves to
       // an OperationOutcome instead. A 5xx/429 is usually a transient blip on
@@ -78,25 +81,13 @@ export async function fetchConditionWithRetry(
           throw new Error(`VSAC returned an error response: ${diagnostics}`);
         }
       }
-
       const params = vsacCondition.data;
-      let version = ""; // fallback in cases where VSAC errors
 
       if (isParameters(params)) {
-        const versionHolder = (params.parameter || []).find(
-          (p) => p.name === "version",
-        );
-        const versionArray = (versionHolder?.valueString || "").split("/");
-        version = versionArray[versionArray.length - 1];
+        return params;
       }
 
-      return {
-        id: c[0],
-        system: c[1],
-        name: c[2],
-        version: version,
-        category: "",
-      };
+      throw params;
     } catch (e) {
       // A missing API key (or any non-transport failure) won't be fixed by
       // retrying, so surface it immediately.
@@ -111,7 +102,7 @@ export async function fetchConditionWithRetry(
       if (attempt < VSAC_MAX_FETCH_RETRIES) {
         const backoffMs = VSAC_RETRY_BASE_DELAY_MS * Math.pow(2, attempt);
         console.warn(
-          `VSAC condition lookup for ${c[0]} failed ` +
+          `VSAC condition lookup for ${conditionInfo.code} failed ` +
             `(attempt ${attempt + 1}/${VSAC_MAX_FETCH_RETRIES + 1}): ` +
             `${e instanceof Error ? e.message : String(e)}. ` +
             `Retrying in ${backoffMs}ms.`,
@@ -299,17 +290,21 @@ export async function fetchValueSetsFromVsac(
   return vsacValuesets;
 }
 
+type VsacConditionPayload = {
+  parameters: Parameters;
+  conditionStruct: ConditionStruct;
+};
 /**
  * Function to fetch all conditions from VSAC after cross-walking the necessary
  * ValueSet information from the eRSD.
- * @param conditionSet - Set of condition OIDs coming from VSAC to follow up on.
+ * @param conditionsToFetch - Set of condition from the eRSD to follow up on.
  * @param batchSize - How many parallel VSAC fetches to perform at once.
  * @returns conditionStructs - condition objects to insert into the DB.
  */
 export async function fetchConditionsFromVsac(
-  conditionSet: Set<string>,
+  conditionsToFetch: ErsdCondition[],
   batchSize = VSAC_FETCH_BATCH_SIZE,
-) {
+): Promise<VsacConditionPayload[]> {
   // Create DB based condition structures. These VSAC lookups used to fire all
   // at once via Promise.all with no batching, throttling, or retry. On a
   // constrained egress path (e.g. ECS behind a NAT gateway) a burst of hundreds
@@ -318,29 +313,41 @@ export async function fetchConditionsFromVsac(
   // on the first failure a single network blip aborted and rolled back the whole
   // seed. Batch the lookups (matching the value set path's concurrency) and retry
   // transient failures so the seed survives intermittent network issues.
-  const conditionStrings = Array.from(conditionSet);
-  const conditionStructs: ConditionStruct[] = [];
+  const results: VsacConditionPayload[] = [];
 
   for (
     let startIdx = 0;
-    startIdx < conditionStrings.length;
+    startIdx < conditionsToFetch.length;
     startIdx += batchSize
   ) {
-    const endIdx = Math.min(startIdx + batchSize, conditionStrings.length);
+    const endIdx = Math.min(startIdx + batchSize, conditionsToFetch.length);
     console.log("Fetching conditions", startIdx, "to", endIdx);
-    const batch = conditionStrings.slice(startIdx, endIdx);
-    const batchResults = await Promise.all(
-      batch.map((cString) => fetchConditionWithRetry(cString)),
+
+    const batch = conditionsToFetch.slice(startIdx, endIdx);
+    const batchResults: VsacConditionPayload[] = await Promise.all(
+      batch.map(async (conditionInfo) => {
+        const parameterInfo = await fetchConditionWithRetry(conditionInfo);
+        const conditionStruct = composeConditionStruct(
+          parameterInfo,
+          conditionInfo,
+        );
+
+        return {
+          parameters: parameterInfo,
+          conditionStruct: conditionStruct,
+        };
+      }),
     );
-    conditionStructs.push(...batchResults);
+
+    results.push(...batchResults);
 
     // Courtesy pause between batches so we don't overwhelm VSAC's API.
-    if (endIdx < conditionStrings.length) {
+    if (endIdx < conditionsToFetch.length) {
       await sleep(VSAC_BATCH_DELAY_MS);
     }
   }
 
-  return conditionStructs;
+  return results;
 }
 
 /**

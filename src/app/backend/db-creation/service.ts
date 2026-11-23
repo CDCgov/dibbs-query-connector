@@ -25,6 +25,7 @@ import {
 } from "./read-db-artifacts";
 import { ErsdConceptType } from "@/constants";
 import {
+  composeConditionStructs,
   createErsdPayload,
   translateVSACToInternalValueSet,
 } from "@/seed/process-data";
@@ -94,14 +95,14 @@ class SeedingService {
     // Step one is filtering out duplicates, since we just assembled
     // condition mappings directly from value sets
     console.log("Inserting eRSD condition data");
-    const conditionSet = new Set<string>();
-    ersdPayload.conditions.forEach((c) => {
-      const repString = c.code + "*" + c.system + "*" + c.text;
-      conditionSet.add(repString);
-    });
 
-    const conditionStructs = await fetchConditionsFromVsac(conditionSet);
+    const conditionPayloads = await fetchConditionsFromVsac(
+      ersdPayload.conditions,
+    );
+    const parameters = conditionPayloads.map((p) => p.parameters);
+    // do the write
 
+    const conditionStructs = conditionPayloads.map((p) => p.conditionStruct);
     // Now insert them
     await insertDBStructArray(conditionStructs, "conditions", dbClient);
 
