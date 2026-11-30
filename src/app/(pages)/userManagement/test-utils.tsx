@@ -1,4 +1,4 @@
-import React, { createRef, RefObject } from "react";
+import { createRef, RefObject } from "react";
 import { Tab } from "@/app/ui/designSystem/TabGroup/tabGroup";
 import { UserRole, User, UserGroup } from "@/app/models/entities/users";
 import UserPermissionsTable from "./components/userPermissionsTable/userPermissionsTable";
