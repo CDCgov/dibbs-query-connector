@@ -24,11 +24,11 @@
     "gen-api-artifacts": " npx tsx --env-file=.env src/seed/index.mts"
   },
   "dependencies": {
-    "@aws-sdk/client-secrets-manager": "3.1170.0",
+    "@aws-sdk/client-secrets-manager": "3.1177.0",
     "@mdx-js/loader": "3.1.1",
     "@mdx-js/react": "3.1.1",
     "@next/mdx": "16.4.6",
-    "@scalar/nextjs-api-reference": "0.12.20",
+    "@scalar/nextjs-api-reference": "0.12.23",
     "@trussworks/react-uswds": "13.0.1",
     "@types/mdx": "2.0.14",
     "@uswds/uswds": "3.14.0",
@@ -37,11 +37,11 @@
     "csv-parse": "7.0.3",
     "date-fns": "4.4.0",
     "fhirpath": "5.2.3",
-    "jose": "5.2.2",
+    "jose": "5.10.0",
     "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
-    "next-nprogress-bar": "2.4.4",
-    "node-hl7-client": "4.1.2",
+    "next-nprogress-bar": "2.4.7",
+    "node-hl7-client": "4.2.0",
     "pg": "8.23.1",
     "pg-promise": "12.8.0",
     "react": "19.3.1",
@@ -51,7 +51,7 @@
     "react-loading-skeleton": "3.5.0",
     "react-toastify": "11.2.0",
     "sharp": "0.35.5",
-    "undici": "8.12.4"
+    "undici": "8.13.1"
   },
   "overrides": {
     "fast-xml-parser": "5.5.6",
@@ -63,7 +63,7 @@
     }
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@eslint/eslintrc": "3.3.7",
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.4.6",
@@ -72,22 +72,22 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
-    "@testing-library/user-event": "14.6.12",
+    "@testing-library/user-event": "14.6.13",
     "@types/base-64": "1.0.2",
     "@types/fhir": "0.0.44",
     "@types/jest": "30.0.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@types/pg": "8.23.1",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.2",
     "@types/react-dom": "19.3.0",
     "@types/react-highlight-words": "0.20.1",
-    "@typescript-eslint/eslint-plugin": "8.73.0",
-    "@typescript-eslint/parser": "8.73.0",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
     "cross-env": "10.1.0",
     "dotenv": "18.0.10",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
-    "eslint-plugin-jsdoc": "65.4.12",
+    "eslint-plugin-jsdoc": "65.5.5",
     "eslint-plugin-unused-imports": "4.4.1",
     "focus-trap-react": "11.0.6",
     "jest": "30.5.2",
@@ -101,10 +101,10 @@
     "sass": "1.108.2",
     "sass-embedded": "1.108.2",
     "supertest": "7.3.2",
-    "testcontainers": "12.2.1",
+    "testcontainers": "12.2.2",
     "ts-node": "10.9.2",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.73.0"
+    "typescript-eslint": "8.74.0"
   }
 }
