@@ -19,26 +19,35 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
+      # Trivy runs from its container image rather than aquasecurity/trivy-action:
+      # the lockfile check can't read aquasecurity repos from Actions
+      # (github/gh-actions-lock#274). Bump the tag and digest together
+      # (`docker buildx imagetools inspect aquasec/trivy:<tag>`).
+      #
+      # --skip-dirs: the retained AWS ECS reference stack and its pinned upstream
+      # module are not deployed by CI; see terraform/aws/README.md.
+      #
+      # trivy-action ignored `severity` for SARIF output (unless
+      # limit-severities-for-sarif was set), so this scan has always reported,
+      # and failed on, every severity. The flag keeps that behavior.
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        uses: docker://aquasec/trivy:0.70.0@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e
         with:
-          scan-type: "fs"
-          scan-ref: "terraform/"
-          # The retained AWS ECS reference stack and its pinned upstream module are
-          # not deployed by CI; see terraform/aws/README.md.
-          skip-dirs: "terraform/aws/implementation"
-          scanners: "vuln,secret,config"
-          ignore-unfixed: false
-          exit-code: "1"
-          format: "sarif"
-          output: "trivy-results.sarif"
-          severity: "CRITICAL,HIGH"
+          args: >-
+            fs
+            --scanners vuln,secret,config
+            --skip-dirs terraform/aws/implementation
+            --exit-code 1
+            --format sarif
+            --output trivy-results.sarif
+            --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+            terraform/
 
       - name: Upload Trivy results as artifact
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: trivy-results
           path: trivy-results.sarif
@@ -46,6 +55,6 @@ jobs:
 
       - name: Upload Trivy results to GitHub Security tab
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@v4.39.5
         with:
           sarif_file: trivy-results.sarif

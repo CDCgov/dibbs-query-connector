@@ -1,0 +1,39 @@
+# DIBBs reference: verify the GitHub Actions workflow lockfile.
+#
+# Copy into <repo>/.github/workflows/verify-actions-lock.yml, then run
+# `gh actions-lock` once so this workflow is locked too.
+#
+# Based on github/gh-actions-lock's .github/workflows/verify-lockfile.yml.
+# Conventions:
+# - Runs on every pull request and every push to main, with no path filter.
+#   `--verify` checks more than whether workflows changed: it also re-checks
+#   that each locked commit is still reachable from its tag upstream, so a
+#   moved or deleted tag shows up here before the runner blocks a real job.
+# - The extension is pinned with `--pin`. Bump it by hand (there is no
+#   Dependabot ecosystem for gh extensions); check the release notes for
+#   lockfile format changes first.
+# - No `--fail-on-warning`: unpinned container images (`services:`,
+#   `container:`) are reported as warnings, and we don't lock images yet.
+
+name: Verify actions lockfile
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh extension install github/gh-actions-lock --pin v0.4.1
+      - run: gh actions-lock --verify

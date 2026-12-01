@@ -39,12 +39,12 @@ jobs:
       major: ${{ steps.detect.outputs.major }}
     steps:
       - name: Check Out Changes
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.13"
 
@@ -68,13 +68,13 @@ jobs:
       seeder_image: ${{ steps.refs.outputs.seeder_image }}
     steps:
       - name: Check Out Changes
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@v4.4.1
 
       - name: Log in to the Container registry
-        uses: docker/login-action@v4
+        uses: docker/login-action@v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -85,7 +85,7 @@ jobs:
 
       - name: Image metadata (query-connector)
         id: meta_app
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.REPO }}/query-connector
           tags: |
@@ -98,7 +98,7 @@ jobs:
 
       - name: Build and push query-connector
         id: build_app
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@v7.4.0
         with:
           context: .
           push: true
@@ -108,7 +108,7 @@ jobs:
 
       - name: Image metadata (aidbox-seeder)
         id: meta_seeder
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.REPO }}/aidbox-seeder
           tags: |
@@ -119,7 +119,7 @@ jobs:
 
       - name: Build and push aidbox-seeder
         id: build_seeder
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@v7.4.0
         with:
           context: .
           file: Dockerfile.aidbox-seeder
@@ -194,17 +194,17 @@ jobs:
         working-directory: terraform/azure
     steps:
       - name: Check Out Changes
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Azure login (OIDC)
-        uses: azure/login@v3
+        uses: azure/login@v3.1.0
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
+        uses: hashicorp/setup-terraform@v4.0.1
         with:
           terraform_version: 1.10.5
           terraform_wrapper: false
