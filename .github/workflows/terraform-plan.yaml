@@ -43,10 +43,10 @@ jobs:
         working-directory: terraform/${{ matrix.root }}
     steps:
       - name: Check Out Changes
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
+        uses: hashicorp/setup-terraform@v4.0.1
         with:
           terraform_version: 1.10.5
           terraform_wrapper: false
@@ -84,7 +84,7 @@ jobs:
 
       - name: Comment plan on the pull request
         if: always() && steps.plan.outcome != 'skipped'
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         env:
           ROOT: ${{ matrix.root }}
           EXIT_CODE: ${{ steps.plan.outputs.exit_code }}

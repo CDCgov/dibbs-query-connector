@@ -3,7 +3,7 @@ description: "Installs dependencies and runs ESLint with --fix"
 runs:
   using: "composite"
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7.0.1
       with:
         ref: ${{ github.head_ref }}
         token: ${{ github.token }}
