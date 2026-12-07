@@ -66,7 +66,7 @@ cp .env.sample .env      # generates .env from .env.sample
 
 Make sure to generate and add the `AIDBOX_LICENSE` variable to the generated file by creating an account [through Aidbox](https://www.health-samurai.io/fhir-server) and generating a license underneath your account settings
 
-![Screenshot of Aidbox setting](./setup-scripts/aidbox-setup.png)
+![Screenshot of Aidbox setting](./public/aidbox_setup.png)
 
 After doing so, run `npm run dev`. If everything worked correctly, the Docker containers should spin up.
 
