@@ -61,9 +61,14 @@ To run the Query Connector locally, you'll need [Node.js](https://nodejs.org/) a
 git clone https://github.com/CDCgov/dibbs-query-connector
 cd dibbs-query-connector
 npm install
-npm run setup-local-env  # generates .env from .env.sample
-npm run dev              # starts Docker services + Next.js dev server
+cp .env.sample .env      # generates .env from .env.sample
 ```
+
+Make sure to generate and add the `AIDBOX_LICENSE` variable to the generated file by creating an account [through Aidbox](https://www.health-samurai.io/fhir-server) and generating a license underneath your account settings
+
+![Screenshot of Aidbox setting](./public/aidbox_setup.png)
+
+After doing so, run `npm run dev`. If everything worked correctly, the Docker containers should spin up.
 
 The app will be available at [http://localhost:3000](http://localhost:3000). See the [local development guide](<src/docs/Local Development Guide.mdx>) for the full setup, including test commands and optional services.
 
