@@ -232,9 +232,10 @@ export function composeConditionStruct(
 }
 
 /**
- *
- * @param ersdPayload
- * @param fetchedConditions
+ * Helper function to compose condition structs for DB insertion from fetched artifacts.
+ * @param ersdPayload - the eRSD Payload
+ * @param fetchedConditions - conditions fetched from VSAC
+ * @returns conditionStructs - An array of conditions needed for DB insertion.
  */
 export function composeDibbsConditions(
   ersdPayload: ErsdPayload,

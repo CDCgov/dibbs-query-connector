@@ -165,14 +165,13 @@ class SeedingService {
       await dbClient.query("BEGIN");
       try {
         console.log("Reading eRSD resource from disk");
-
         const ersdPayload = await composeErsdPayload();
         if (!ersdPayload) {
           throw new Error("Could not load eRSD, aborting DIBBs DB creation");
         }
 
-        console.log("Fetching conditions from VSAC");
-        const { valuesets, conditions } = await composeVsacPayload();
+        console.log("Building conditions from VSAC artifact");
+        const { conditions } = await composeVsacPayload();
 
         const conditionsToInsert = composeDibbsConditions(
           ersdPayload,

@@ -314,8 +314,6 @@ export async function fetchConditionsFromVsac(
   // seed. Batch the lookups (matching the value set path's concurrency) and retry
   // transient failures so the seed survives intermittent network issues.
   const results: CodedConditionParameter[] = [];
-
-  conditionsToFetch = conditionsToFetch.slice(0, 5);
   for (
     let startIdx = 0;
     startIdx < conditionsToFetch.length;
