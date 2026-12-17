@@ -1,7 +1,7 @@
 import { OperationOutcome, ValueSet, Parameters } from "fhir/r4";
 import { ConditionStruct } from "@/app/backend/db-creation/seedSqlStructs";
 import { INVALID_API_KEY_LITERAL, MISSING_API_KEY_LITERAL } from "@/constants";
-import { composeConditionStruct, createErsdPayload } from "./process-data";
+import { createErsdPayload } from "./process-data";
 import {
   VSAC_MAX_FETCH_RETRIES,
   VSAC_RETRY_BASE_DELAY_MS,
@@ -82,6 +82,7 @@ export async function fetchConditionWithRetry(
         }
       }
       const params = vsacCondition.data;
+      console.log(params);
 
       if (isParameters(params)) {
         return params;
@@ -113,7 +114,7 @@ export async function fetchConditionWithRetry(
   }
 
   throw new Error(
-    `VSAC condition lookup for ${c[0]} failed after ` +
+    `VSAC condition lookup of ${conditionInfo.system} code ${conditionInfo.code} failed after ` +
       `${VSAC_MAX_FETCH_RETRIES + 1} attempts: ` +
       `${lastError instanceof Error ? lastError.message : String(lastError)}`,
     { cause: lastError },
@@ -290,10 +291,6 @@ export async function fetchValueSetsFromVsac(
   return vsacValuesets;
 }
 
-type VsacConditionPayload = {
-  parameters: Parameters;
-  conditionStruct: ConditionStruct;
-};
 /**
  * Function to fetch all conditions from VSAC after cross-walking the necessary
  * ValueSet information from the eRSD.
@@ -304,7 +301,7 @@ type VsacConditionPayload = {
 export async function fetchConditionsFromVsac(
   conditionsToFetch: ErsdCondition[],
   batchSize = VSAC_FETCH_BATCH_SIZE,
-): Promise<VsacConditionPayload[]> {
+): Promise<Parameters[]> {
   // Create DB based condition structures. These VSAC lookups used to fire all
   // at once via Promise.all with no batching, throttling, or retry. On a
   // constrained egress path (e.g. ECS behind a NAT gateway) a burst of hundreds
@@ -313,8 +310,9 @@ export async function fetchConditionsFromVsac(
   // on the first failure a single network blip aborted and rolled back the whole
   // seed. Batch the lookups (matching the value set path's concurrency) and retry
   // transient failures so the seed survives intermittent network issues.
-  const results: VsacConditionPayload[] = [];
+  const results: Parameters[] = [];
 
+  conditionsToFetch = conditionsToFetch.slice(0, 5);
   for (
     let startIdx = 0;
     startIdx < conditionsToFetch.length;
@@ -324,18 +322,10 @@ export async function fetchConditionsFromVsac(
     console.log("Fetching conditions", startIdx, "to", endIdx);
 
     const batch = conditionsToFetch.slice(startIdx, endIdx);
-    const batchResults: VsacConditionPayload[] = await Promise.all(
+    const batchResults: Parameters[] = await Promise.all(
       batch.map(async (conditionInfo) => {
         const parameterInfo = await fetchConditionWithRetry(conditionInfo);
-        const conditionStruct = composeConditionStruct(
-          parameterInfo,
-          conditionInfo,
-        );
-
-        return {
-          parameters: parameterInfo,
-          conditionStruct: conditionStruct,
-        };
+        return parameterInfo;
       }),
     );
 

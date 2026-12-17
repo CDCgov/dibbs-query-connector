@@ -58,14 +58,7 @@ try {
     );
   }
   const ersdPayload = createErsdPayload(ersdValueSets);
-
-  const conditionSet = new Set<string>();
-  ersdPayload.conditions.forEach((c) => {
-    const repString = c.code + "*" + c.system + "*" + c.text;
-    conditionSet.add(repString);
-  });
-
-  const conditionStructs = await fetchConditionsFromVsac(conditionSet);
+  const vsacPayload = await fetchConditionsFromVsac(ersdPayload.conditions);
 
   const vsacValueSets = await fetchValueSetsFromVsac(
     ersdPayload,
@@ -74,7 +67,7 @@ try {
 
   const vsacManifest = await writeVSACData(
     vsacValueSets,
-    conditionStructs,
+    vsacPayload,
     ersd,
     VSAC_ARTIFACT_PATH,
     VSAC_MANIFEST_VERSION,

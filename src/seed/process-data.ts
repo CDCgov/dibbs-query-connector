@@ -202,11 +202,19 @@ export function createErsdPayload(
   } as ErsdPayload;
 }
 
+/**
+ * Function that takes VSAC input from committed artifact and composes the
+ * objects for database insertion
+ *
+ * @param vsacCondition - condition from VSAC.
+ * @param ersdCondition - condition from the eRSD.
+ * @returns Condition in DB structure for insertion
+ */
 export function composeConditionStruct(
-  params: Parameters,
-  condition: ErsdCondition,
+  vsacCondition: Parameters,
+  ersdCondition: ErsdCondition,
 ): ConditionStruct {
-  const versionHolder = (params.parameter || []).find(
+  const versionHolder = (vsacCondition.parameter || []).find(
     (p) => p.name === "version",
   );
   const versionArray = (versionHolder?.valueString || "").split("/");
@@ -214,10 +222,37 @@ export function composeConditionStruct(
   const version = versionArray[versionArray.length - 1] ?? "";
 
   return {
-    id: condition.code,
-    system: condition.system,
-    name: condition.text,
+    id: ersdCondition.code,
+    system: ersdCondition.system,
+    name: ersdCondition.text,
     version: version,
     category: "",
   };
+}
+
+export function composeDibbsConditions(
+  ersdPayload: ErsdPayload,
+  fetchedConditions: Parameters[],
+) {
+  const codeIndexedErsdCondition: { [code: string]: ErsdCondition } = {};
+
+  ersdPayload.conditions.forEach((c) => {
+    codeIndexedErsdCondition[c.code] = c;
+  });
+
+  const conditionStructs = fetchedConditions.map((c) => {
+    const versionHolder = (c.parameter || []).find((p) => p.name === "version");
+    const versionArray = (versionHolder?.valueString || "").split("/");
+
+    const id =
+      idHolder && idHolder["valueString"] ? idHolder["valueString"] : "";
+
+    if (id && codeIndexedErsdCondition[id]) {
+      return composeConditionStruct(c, codeIndexedErsdCondition[id]);
+    } else {
+      console.warn(`${id} not found`);
+    }
+  });
+
+  return conditionStructs.filter((c) => !!c);
 }

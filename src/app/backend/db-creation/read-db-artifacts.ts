@@ -32,7 +32,7 @@ export async function readErsdFromArtifact() {
     throw new Error("eRSD ingest failed");
   }
 
-  return JSON.parse(ersdData);
+  return JSON.parse(ersdData); // todo: type this
 }
 
 /**
@@ -63,8 +63,8 @@ export async function readVsacFromArtifact() {
   );
 
   if (!vsacData) {
-    throw new Error("vSAC ingest failed");
+    throw new Error("VSAC ingest failed");
   }
 
-  return JSON.parse(vsacData);
+  return JSON.parse(vsacData); // todo: type this
 }
