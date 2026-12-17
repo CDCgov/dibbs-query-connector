@@ -230,6 +230,11 @@ export function composeConditionStruct(
   };
 }
 
+/**
+ *
+ * @param ersdPayload
+ * @param fetchedConditions
+ */
 export function composeDibbsConditions(
   ersdPayload: ErsdPayload,
   fetchedConditions: Parameters[],
