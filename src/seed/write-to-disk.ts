@@ -1,11 +1,10 @@
-import { Bundle, Resource, ValueSet } from "fhir/r4";
+import { Bundle, Resource, ValueSet, Parameters } from "fhir/r4";
 import { writeFile, access, constants, readFile } from "fs/promises";
 import { createHash } from "crypto";
 import { createReadStream } from "fs";
 import { pipeline } from "stream/promises";
 import { getVsacCapability } from "./api-calls";
 import { VsacResult } from "./utils";
-import { ConditionStruct } from "@/app/backend/db-creation/seedSqlStructs";
 
 type ApiManifestFile = {
   version: string;
@@ -173,7 +172,7 @@ async function generateVsacManifestDetails(
  * Write the fetched VSAC resources to disk
  *
  * @param valueSetData Fetched VSAC bundle. Will use the bundle ID as the filename
- * @param conditionData Condition valuesets fetched from vsac. Will use the bundle ID as the filename
+ * @param parameterData Condition Parameters resources fetched from VSAC. Will use the bundle ID as the filename
  * @param ersd Corresponding eRSD bundle. Will use the bundle ID in the resulting filename
  * @param outputDir Output directory to write the final artifacts to
  * @param manifestVersion
@@ -181,7 +180,7 @@ async function generateVsacManifestDetails(
  */
 export async function writeVSACData(
   valueSetData: VsacResult[],
-  conditionData: ConditionStruct[],
+  parameterData: Parameters[],
   ersd: Bundle,
   outputDir: string,
   manifestVersion: number,
@@ -201,7 +200,7 @@ export async function writeVSACData(
   console.log(`📡  📝 Writing ${valueSets.length} resources to disk`);
   await writeFile(
     filePath,
-    JSON.stringify({ valuesets: valueSets, conditions: conditionData }),
+    JSON.stringify({ valuesets: valueSets, conditions: parameterData }),
     "utf-8",
   );
   console.log("✅ File written successfully!");

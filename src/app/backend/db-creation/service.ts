@@ -2,6 +2,7 @@
 
 import { randomUUID } from "crypto";
 import {
+  ConditionStruct,
   ConditionToValueSetStruct,
   updatedCancerCategorySql,
   updateErsdCategorySql,
@@ -15,7 +16,6 @@ import {
   insertValueSet,
 } from "./lib";
 import { DbClient } from "../db/service";
-import { fetchConditionsFromVsac } from "@/seed/service";
 import { ErsdPayload, VSAC_MAX_FETCH_RETRIES } from "@/seed/utils";
 import { auditable } from "../audit-logs/decorator";
 import { adminRequired } from "../db/decorators/auth";
@@ -25,11 +25,11 @@ import {
 } from "./read-db-artifacts";
 import { ErsdConceptType } from "@/constants";
 import {
-  composeConditionStructs,
+  composeDibbsConditions,
   createErsdPayload,
   translateVSACToInternalValueSet,
 } from "@/seed/process-data";
-import { ValueSet } from "fhir/r4";
+import { Parameters, ValueSet } from "fhir/r4";
 
 class SeedingService {
   /**
@@ -43,6 +43,7 @@ class SeedingService {
    * up with our DB Config Pool's connection thread timeout setting.
    * @param ersdPayload A data structure of IDs to lookup and clinical service mappings for
    * each such ID.
+   * @param conditionStructs ConditionStructs to insert into the DB
    * @param batchSize The number of asynchronous calls to fire at once. Default is 100.
    * @param dbClient - The client to be used to allow seeding to be transactional. We
    * neeed to manually manage the client connection rather than delegating it to the
@@ -50,6 +51,7 @@ class SeedingService {
    */
   static async seedBatchValueSetsFromVsac(
     ersdPayload: ErsdPayload,
+    conditionStructs: ConditionStruct[],
     dbClient: DbClient,
   ) {
     const { valuesets, oidsToVersion, retiredOids } =
@@ -95,14 +97,6 @@ class SeedingService {
     // Step one is filtering out duplicates, since we just assembled
     // condition mappings directly from value sets
     console.log("Inserting eRSD condition data");
-
-    const conditionPayloads = await fetchConditionsFromVsac(
-      ersdPayload.conditions,
-    );
-    const parameters = conditionPayloads.map((p) => p.parameters);
-    // do the write
-
-    const conditionStructs = conditionPayloads.map((p) => p.conditionStruct);
     // Now insert them
     await insertDBStructArray(conditionStructs, "conditions", dbClient);
 
@@ -178,8 +172,20 @@ class SeedingService {
           throw new Error("Could not load eRSD, aborting DIBBs DB creation");
         }
 
+        console.log("Fetching conditions from VSAC");
+        const { valuesets, conditions } = await composeVsacPayload();
+
+        const conditionsToInsert = composeDibbsConditions(
+          ersdPayload,
+          conditions,
+        );
+
         console.log("Seeding valuesets and relationships from VSAC");
-        await SeedingService.seedBatchValueSetsFromVsac(ersdPayload, dbClient);
+        await SeedingService.seedBatchValueSetsFromVsac(
+          ersdPayload,
+          conditionsToInsert,
+          dbClient,
+        );
         console.log(
           "Valuesets and relationships seeded successfully. Proceeding to seed static custom data.",
         );
@@ -260,6 +266,23 @@ async function composeErsdPayload() {
   );
 
   return createErsdPayload(ersdValuesets);
+}
+
+type VsacArtifact = {
+  valuesets: ValueSet[];
+  conditions: Parameters[];
+};
+
+async function composeVsacPayload() {
+  const vsac = (await readVsacFromArtifact()) as VsacArtifact;
+
+  const valueSetInfo = vsac["valuesets"];
+  const paramsInfo = vsac["conditions"];
+
+  return {
+    valuesets: valueSetInfo,
+    conditions: paramsInfo,
+  };
 }
 
 /**
