@@ -5,6 +5,7 @@ import { createReadStream } from "fs";
 import { pipeline } from "stream/promises";
 import { getVsacCapability } from "./api-calls";
 import { VsacResult } from "./utils";
+import { CodedConditionParameter } from "./service";
 
 type ApiManifestFile = {
   version: string;
@@ -180,7 +181,7 @@ async function generateVsacManifestDetails(
  */
 export async function writeVSACData(
   valueSetData: VsacResult[],
-  parameterData: Parameters[],
+  parameterData: CodedConditionParameter[],
   ersd: Bundle,
   outputDir: string,
   manifestVersion: number,

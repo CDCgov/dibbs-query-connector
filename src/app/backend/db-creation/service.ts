@@ -29,7 +29,6 @@ import {
   createErsdPayload,
   translateVSACToInternalValueSet,
 } from "@/seed/process-data";
-import { Parameters, ValueSet } from "fhir/r4";
 
 class SeedingService {
   /**
@@ -268,20 +267,12 @@ async function composeErsdPayload() {
   return createErsdPayload(ersdValuesets);
 }
 
-type VsacArtifact = {
-  valuesets: ValueSet[];
-  conditions: Parameters[];
-};
-
 async function composeVsacPayload() {
-  const vsac = (await readVsacFromArtifact()) as VsacArtifact;
-
-  const valueSetInfo = vsac["valuesets"];
-  const paramsInfo = vsac["conditions"];
+  const vsac = await readVsacFromArtifact();
 
   return {
-    valuesets: valueSetInfo,
-    conditions: paramsInfo,
+    valuesets: vsac["valuesets"],
+    conditions: vsac["conditions"],
   };
 }
 
@@ -292,7 +283,7 @@ async function composeVsacPayload() {
  * @returns DibbsValueset[] - an array of DibbsValueset objects
  */
 export async function composeDibbsValueSets(ersdPayload: ErsdPayload) {
-  const vsacValueSets = (await readVsacFromArtifact()) as ValueSet[];
+  const vsacValueSets = (await readVsacFromArtifact())["valuesets"];
 
   const oidsToVersion: Map<String, String> = new Map<String, String>();
   const retiredOids: Set<String> = new Set<String>();

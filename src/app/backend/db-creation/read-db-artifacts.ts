@@ -1,3 +1,5 @@
+import { CodedConditionParameter } from "@/seed/service";
+import { ValueSet } from "fhir/r4";
 import { promises as fs } from "fs";
 
 /**
@@ -35,11 +37,16 @@ export async function readErsdFromArtifact() {
   return JSON.parse(ersdData); // todo: type this
 }
 
+type VsacArtifact = {
+  valuesets: ValueSet[];
+  conditions: CodedConditionParameter[];
+};
+
 /**
  *
  * @returns
  */
-export async function readVsacFromArtifact() {
+export async function readVsacFromArtifact(): Promise<VsacArtifact> {
   const VSAC_ARTIFACT_PATH = process.cwd() + "/src/app/artifacts/vsac";
   const appMetadata = await fs.readFile(
     `${VSAC_ARTIFACT_PATH}/manifest.json`,
@@ -66,5 +73,5 @@ export async function readVsacFromArtifact() {
     throw new Error("VSAC ingest failed");
   }
 
-  return JSON.parse(vsacData); // todo: type this
+  return JSON.parse(vsacData);
 }

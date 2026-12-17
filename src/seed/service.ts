@@ -81,14 +81,13 @@ export async function fetchConditionWithRetry(
           throw new Error(`VSAC returned an error response: ${diagnostics}`);
         }
       }
-      const params = vsacCondition.data;
-      console.log(params);
+      const conditionResponse = vsacCondition.data;
 
-      if (isParameters(params)) {
-        return params;
+      if (isParameters(conditionResponse)) {
+        return conditionResponse;
       }
 
-      throw params;
+      throw conditionResponse;
     } catch (e) {
       // A missing API key (or any non-transport failure) won't be fixed by
       // retrying, so surface it immediately.
@@ -291,6 +290,10 @@ export async function fetchValueSetsFromVsac(
   return vsacValuesets;
 }
 
+type SnomedCode = string;
+export type CodedConditionParameter = Parameters & {
+  snomedCode: SnomedCode;
+};
 /**
  * Function to fetch all conditions from VSAC after cross-walking the necessary
  * ValueSet information from the eRSD.
@@ -301,7 +304,7 @@ export async function fetchValueSetsFromVsac(
 export async function fetchConditionsFromVsac(
   conditionsToFetch: ErsdCondition[],
   batchSize = VSAC_FETCH_BATCH_SIZE,
-): Promise<Parameters[]> {
+): Promise<CodedConditionParameter[]> {
   // Create DB based condition structures. These VSAC lookups used to fire all
   // at once via Promise.all with no batching, throttling, or retry. On a
   // constrained egress path (e.g. ECS behind a NAT gateway) a burst of hundreds
@@ -310,7 +313,7 @@ export async function fetchConditionsFromVsac(
   // on the first failure a single network blip aborted and rolled back the whole
   // seed. Batch the lookups (matching the value set path's concurrency) and retry
   // transient failures so the seed survives intermittent network issues.
-  const results: Parameters[] = [];
+  const results: CodedConditionParameter[] = [];
 
   conditionsToFetch = conditionsToFetch.slice(0, 5);
   for (
@@ -322,10 +325,10 @@ export async function fetchConditionsFromVsac(
     console.log("Fetching conditions", startIdx, "to", endIdx);
 
     const batch = conditionsToFetch.slice(startIdx, endIdx);
-    const batchResults: Parameters[] = await Promise.all(
+    const batchResults: CodedConditionParameter[] = await Promise.all(
       batch.map(async (conditionInfo) => {
         const parameterInfo = await fetchConditionWithRetry(conditionInfo);
-        return parameterInfo;
+        return { snomedCode: conditionInfo.code, ...parameterInfo };
       }),
     );
 

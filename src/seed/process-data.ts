@@ -1,9 +1,10 @@
 import { Concept } from "@/app/models/entities/concepts";
 import { DibbsValueSet } from "@/app/models/entities/valuesets";
 import { ErsdConceptType, ersdToDibbsConceptMap } from "@/constants";
-import { BundleEntry, ValueSet as FhirValueSet, Parameters } from "fhir/r4";
+import { BundleEntry, ValueSet as FhirValueSet } from "fhir/r4";
 import { ErsdCondition, ErsdPayload } from "./utils";
 import { ConditionStruct } from "@/app/backend/db-creation/seedSqlStructs";
+import { CodedConditionParameter } from "./service";
 
 /**
  * Helper function to clean URL info from code system data
@@ -211,7 +212,7 @@ export function createErsdPayload(
  * @returns Condition in DB structure for insertion
  */
 export function composeConditionStruct(
-  vsacCondition: Parameters,
+  vsacCondition: CodedConditionParameter,
   ersdCondition: ErsdCondition,
 ): ConditionStruct {
   const versionHolder = (vsacCondition.parameter || []).find(
@@ -237,7 +238,7 @@ export function composeConditionStruct(
  */
 export function composeDibbsConditions(
   ersdPayload: ErsdPayload,
-  fetchedConditions: Parameters[],
+  fetchedConditions: CodedConditionParameter[],
 ) {
   const codeIndexedErsdCondition: { [code: string]: ErsdCondition } = {};
 
@@ -246,16 +247,10 @@ export function composeDibbsConditions(
   });
 
   const conditionStructs = fetchedConditions.map((c) => {
-    const versionHolder = (c.parameter || []).find((p) => p.name === "version");
-    const versionArray = (versionHolder?.valueString || "").split("/");
-
-    const id =
-      idHolder && idHolder["valueString"] ? idHolder["valueString"] : "";
-
-    if (id && codeIndexedErsdCondition[id]) {
-      return composeConditionStruct(c, codeIndexedErsdCondition[id]);
+    if (codeIndexedErsdCondition[c.snomedCode]) {
+      return composeConditionStruct(c, codeIndexedErsdCondition[c.snomedCode]);
     } else {
-      console.warn(`${id} not found`);
+      console.warn(`${c.snomedCode} not found`);
     }
   });
 
