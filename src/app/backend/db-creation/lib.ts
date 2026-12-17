@@ -207,16 +207,15 @@ export async function insertSeedDbStructs(
  */
 export async function checkDBForDataInternal() {
   const query = `
-      SELECT reltuples AS estimated_count
-      FROM pg_class
-      WHERE relname = 'valuesets';
-    `;
-  const result = await dbService.query(query);
+    SELECT EXISTS (
+      SELECT 1
+      FROM public.valuesets
+      LIMIT 1
+    ) AS has_data;
+  `;
 
-  // Return true if the estimated count > 0, otherwise false
-  return (
-    result.rows.length > 0 && parseFloat(result.rows[0].estimatedCount) > 0
-  );
+  const result = await dbService.query(query);
+  return Boolean(result.rows[0]?.has_data ?? result.rows[0]?.hasData);
 }
 
 /**

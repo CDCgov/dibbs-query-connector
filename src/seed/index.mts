@@ -1,5 +1,6 @@
 import {
   fetchAndProcessErsdResources,
+  fetchConditionsFromVsac,
   fetchValueSetsFromVsac,
 } from "./service";
 import {
@@ -57,6 +58,8 @@ try {
     );
   }
   const ersdPayload = createErsdPayload(ersdValueSets);
+  const vsacPayload = await fetchConditionsFromVsac(ersdPayload.conditions);
+
   const vsacValueSets = await fetchValueSetsFromVsac(
     ersdPayload,
     VSAC_FETCH_BATCH_SIZE,
@@ -64,6 +67,7 @@ try {
 
   const vsacManifest = await writeVSACData(
     vsacValueSets,
+    vsacPayload,
     ersd,
     VSAC_ARTIFACT_PATH,
     VSAC_MANIFEST_VERSION,
