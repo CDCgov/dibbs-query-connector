@@ -1,1 +1,13 @@
-{"manifestVersion":1,"name":"vsac","files":{"vsac-fhir_2.26.19_ersd_3.2.0":{"version":"2.26.19","releaseDate":"2026-11-24T19:38:31-05:00","hash":"276ea1a0ba094c090e310d41b9cdadd70be5a8f47e5c0feb350db230aa5c57cb","fetchedAtUtc":"2026-11-25T15:21:32.674Z","resourceCount":1577}}}
+{
+  "manifestVersion": 1,
+  "name": "vsac",
+  "files": {
+    "vsac-fhir_2.26.19_ersd_3.2.0": {
+      "version": "2.26.19",
+      "releaseDate": "2026-11-24T19:38:31-05:00",
+      "hash": "276ea1a0ba094c090e310d41b9cdadd70be5a8f47e5c0feb350db230aa5c57cb",
+      "fetchedAtUtc": "2026-11-25T15:21:32.674Z",
+      "resourceCount": 1577
+    }
+  }
+}
