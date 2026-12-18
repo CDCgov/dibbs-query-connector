@@ -2,12 +2,14 @@ import { CodedConditionParameter } from "@/seed/service";
 import { ValueSet } from "fhir/r4";
 import { promises as fs } from "fs";
 
+// extend this with other types as needed.
+type ErsdArtifact = (ValueSet | unknown)[];
 /**
  * Read eRSD artifact from disk.
  *
  * @returns the compiled eRSD JSON from the generated API artifacts.
  */
-export async function readErsdFromArtifact() {
+export async function readErsdFromArtifact(): Promise<ErsdArtifact> {
   const ERSD_ARTIFACT_PATH = process.cwd() + "/src/app/artifacts/ersd";
   const appMetadata = await fs.readFile(
     `${ERSD_ARTIFACT_PATH}/manifest.json`,
@@ -34,7 +36,7 @@ export async function readErsdFromArtifact() {
     throw new Error("eRSD ingest failed");
   }
 
-  return JSON.parse(ersdData); // todo: type this
+  return JSON.parse(ersdData) as ErsdArtifact;
 }
 
 type VsacArtifact = {

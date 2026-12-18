@@ -29,6 +29,7 @@ import {
   createErsdPayload,
   translateVSACToInternalValueSet,
 } from "@/seed/process-data";
+import { ValueSet } from "fhir/r4";
 
 class SeedingService {
   /**
@@ -259,8 +260,8 @@ export const checkDBForData = SeedingService.checkDBForData;
 async function composeErsdPayload() {
   const ersd = await readErsdFromArtifact();
   const ersdValuesets = ersd.filter(
-    (e) =>
-      (e.resource as { resourceType?: string })?.resourceType === "ValueSet",
+    (e): e is ValueSet =>
+      (e as { resourceType?: string })?.resourceType === "ValueSet",
   );
 
   return createErsdPayload(ersdValuesets);
