@@ -38,6 +38,7 @@
     "date-fns": "4.4.0",
     "fhirpath": "6.0.0",
     "jose": "5.10.0",
+    "libphonenumber-js": "^1.13.19",
     "next": "16.5.1",
     "next-auth": "5.0.0-beta.32",
     "next-nprogress-bar": "2.4.7",

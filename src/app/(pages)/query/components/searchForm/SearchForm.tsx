@@ -37,6 +37,7 @@ import {
   validatedPatientSearch,
 } from "@/app/models/entities/query";
 import Checkbox from "@/app/ui/designSystem/checkbox/Checkbox";
+import { isPossibleNumber } from "libphonenumber-js";
 
 interface SearchFormProps {
   setPatientDiscoveryQueryResponse: (
@@ -169,6 +170,8 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
     setEmail(hyperUnluckyPatient.Email);
   }, [fhirServers]);
 
+  const phoneRuleHint =
+    "Phone numbers are accepted in following format: 111-111-1111";
   const nameRegex = "^[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF\\-'. ]+$";
   const nameRuleHint =
     "Enter a name using only letters, hyphens, apostrophes, spaces, or periods.";
@@ -225,7 +228,22 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
             aria-label="warning icon indicating an error is present"
             className={styles.errorMessage}
           />
-          Field is required.
+          Field is required
+        </div>
+      )
+    );
+  }
+
+  function renderPhoneError(value: string) {
+    return (
+      formTouched &&
+      !isPossibleNumber(value) && (
+        <div className={styles.errorMessage}>
+          <Icon.Error
+            aria-label="warning icon indicating an error is present"
+            className={styles.errorMessage}
+          />
+          Valid phone numbers are in the form of 111-111-1111
         </div>
       )
     );
@@ -523,11 +541,13 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
                 id="phone"
                 name="phone"
                 type="tel"
+                title={phoneRuleHint}
                 value={phone}
                 onChange={(event) => {
                   setPhone(event.target.value);
                 }}
               />
+              {renderPhoneError(phone)}
             </div>
           </div>
           <div className="grid-row grid-gap margin-bottom-4">

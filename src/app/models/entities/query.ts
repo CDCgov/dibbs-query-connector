@@ -3,7 +3,10 @@ import { UserGroupMembership } from "./users";
 import { DibbsValueSet } from "./valuesets";
 import { MedicalRecordSections } from "@/app/(pages)/queryBuilding/utils";
 import { PatientMatchData } from "@/app/backend/fhir-servers/service";
-
+import {
+  isValidPhoneNumber,
+  parsePhoneNumberWithError,
+} from "libphonenumber-js";
 /**
  * Minimal saved-query representation for list/dropdown rendering, where the
  * full nested valueset data isn't needed.
@@ -87,13 +90,17 @@ export function validatedPatientSearch(
   }
 
   const hasMRN = !!mrn;
-  const hasPhone = !!phone;
   const hasEmail = !!email;
+  const hasPhone = !!phone;
 
   let hasCompleteAddress = false;
   if (address) {
     hasCompleteAddress =
       !!address.street1 && !!address.city && !!address.state && !!address.zip;
+  }
+
+  if (hasPhone && !parsePhoneNumberWithError(phone, "US").isPossible()) {
+    return false;
   }
 
   return hasMRN || hasCompleteAddress || hasPhone || hasEmail;
