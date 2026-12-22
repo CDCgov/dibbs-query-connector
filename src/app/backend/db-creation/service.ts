@@ -16,9 +16,9 @@ import {
   insertValueSet,
 } from "./lib";
 import { DbClient } from "../db/service";
-import { ErsdPayload, VSAC_MAX_FETCH_RETRIES } from "@/seed/utils";
+import { VSAC_MAX_FETCH_RETRIES, type ErsdPayload } from "@/seed/utils";
 import { auditable } from "../audit-logs/decorator";
-import { adminRequired } from "../db/decorators/auth";
+import { adminRequired, superAdminRequired } from "../db/decorators/auth";
 import {
   readErsdFromArtifact,
   readVsacFromArtifact,
@@ -252,10 +252,49 @@ class SeedingService {
       return { success: true };
     }
   }
+
+  @adminRequired
+  /**
+   * Function to fetch valuesets from VSAC and map them to internal valueset representation
+   * @param ersdPayload - the eRSD payload to inform which valuesets needing fetching
+   * @param batchSize - batch size to not overwhelm the VSAC API - 100 by default
+   * @returns DibbsValueset[] - an array of DibbsValueset objects
+   */
+  static async composeDibbsValueSets(ersdPayload: ErsdPayload) {
+    const vsacValueSets = (await readVsacFromArtifact())["valuesets"];
+
+    const oidsToVersion: Map<String, String> = new Map<String, String>();
+    const retiredOids: Set<String> = new Set<String>();
+
+    const internalValueSets = vsacValueSets
+      .filter((v) => v.id !== undefined)
+      .map((v) => {
+        const eRSDType: ErsdConceptType = ersdPayload.oidToErsdResourceMap.get(
+          v.id as string,
+        ) as ErsdConceptType;
+
+        const internalValueSet = translateVSACToInternalValueSet(v, eRSDType);
+
+        oidsToVersion.set(v.id as string, internalValueSet.valueSetVersion);
+
+        // Found a retired OID, store it so we don't insert condition mappings on it
+        if (internalValueSet.concepts === undefined) {
+          retiredOids.add(internalValueSet.valueSetExternalId || "");
+        }
+        return internalValueSet;
+      });
+
+    return {
+      valuesets: internalValueSets,
+      oidsToVersion: oidsToVersion,
+      retiredOids: retiredOids,
+    };
+  }
 }
 
 export const createDibbsDB = SeedingService.createDibbsDB;
 export const checkDBForData = SeedingService.checkDBForData;
+export const composeDibbsValueSets = SeedingService.composeDibbsValueSets;
 
 async function composeErsdPayload() {
   const ersd = await readErsdFromArtifact();
@@ -273,42 +312,5 @@ async function composeVsacPayload() {
   return {
     valuesets: vsac["valuesets"],
     conditions: vsac["conditions"],
-  };
-}
-
-/**
- * Function to fetch valuesets from VSAC and map them to internal valueset representation
- * @param ersdPayload - the eRSD payload to inform which valuesets needing fetching
- * @param batchSize - batch size to not overwhelm the VSAC API - 100 by default
- * @returns DibbsValueset[] - an array of DibbsValueset objects
- */
-export async function composeDibbsValueSets(ersdPayload: ErsdPayload) {
-  const vsacValueSets = (await readVsacFromArtifact())["valuesets"];
-
-  const oidsToVersion: Map<String, String> = new Map<String, String>();
-  const retiredOids: Set<String> = new Set<String>();
-
-  const internalValueSets = vsacValueSets
-    .filter((v) => v.id !== undefined)
-    .map((v) => {
-      const eRSDType: ErsdConceptType = ersdPayload.oidToErsdResourceMap.get(
-        v.id as string,
-      ) as ErsdConceptType;
-
-      const internalValueSet = translateVSACToInternalValueSet(v, eRSDType);
-
-      oidsToVersion.set(v.id as string, internalValueSet.valueSetVersion);
-
-      // Found a retired OID, store it so we don't insert condition mappings on it
-      if (internalValueSet.concepts === undefined) {
-        retiredOids.add(internalValueSet.valueSetExternalId || "");
-      }
-      return internalValueSet;
-    });
-
-  return {
-    valuesets: internalValueSets,
-    oidsToVersion: oidsToVersion,
-    retiredOids: retiredOids,
   };
 }
