@@ -18,7 +18,7 @@ import {
 import { DbClient } from "../db/service";
 import { VSAC_MAX_FETCH_RETRIES, type ErsdPayload } from "@/seed/utils";
 import { auditable } from "../audit-logs/decorator";
-import { adminRequired, superAdminRequired } from "../db/decorators/auth";
+import { adminRequired } from "../db/decorators/auth";
 import {
   readErsdFromArtifact,
   readVsacFromArtifact,
