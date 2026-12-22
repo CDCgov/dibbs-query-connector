@@ -1,5 +1,4 @@
 import { OperationOutcome, ValueSet, Parameters } from "fhir/r4";
-import { ConditionStruct } from "@/app/backend/db-creation/seedSqlStructs";
 import { INVALID_API_KEY_LITERAL, MISSING_API_KEY_LITERAL } from "@/constants";
 import { createErsdPayload } from "./process-data";
 import {
@@ -34,6 +33,30 @@ export async function fetchAndProcessErsdResources() {
   throw Error(ersdResponse.issue[0].diagnostics);
 }
 
+const buildEmptyCodedParamResponse = (
+  conditionInfo: ErsdCondition,
+): CodedConditionParameter => {
+  return {
+    snomedCode: conditionInfo.code,
+    resourceType: "Parameters",
+    parameter: [
+      {
+        name: "name",
+        valueString: "SNOMEDCT",
+      },
+      {
+        name: "Oid",
+        valueString: "2.16.840.1.113883.6.96",
+      },
+      {
+        name: "display",
+        valueString: conditionInfo.text,
+      },
+      { name: "version", valueString: "" },
+    ],
+  };
+};
+
 /**
  * Fetches version metadata for a single eRSD condition from VSAC, retrying on
  * transient network failures. Condition lookups go out in a burst while seeding,
@@ -50,7 +73,7 @@ export async function fetchAndProcessErsdResources() {
  */
 export async function fetchConditionWithRetry(
   conditionInfo: ErsdCondition,
-): Promise<Parameters> {
+): Promise<CodedConditionParameter> {
   let lastError: unknown;
 
   for (let attempt = 0; attempt <= VSAC_MAX_FETCH_RETRIES; attempt++) {
@@ -84,19 +107,19 @@ export async function fetchConditionWithRetry(
       const conditionResponse = vsacCondition.data;
 
       if (isParameters(conditionResponse)) {
-        return conditionResponse;
+        return { snomedCode: conditionInfo.code, ...conditionResponse };
       }
 
       throw conditionResponse;
     } catch (e) {
       // A missing API key (or any non-transport failure) won't be fixed by
-      // retrying, so surface it immediately.
+      // retrying, so return the empty response immediately
       if (
         e instanceof Error &&
         (e.cause === MISSING_API_KEY_LITERAL ||
           e.cause === INVALID_API_KEY_LITERAL)
       ) {
-        throw e;
+        return buildEmptyCodedParamResponse(conditionInfo);
       }
       lastError = e;
       if (attempt < VSAC_MAX_FETCH_RETRIES) {
@@ -112,12 +135,14 @@ export async function fetchConditionWithRetry(
     }
   }
 
-  throw new Error(
+  console.warn(
     `VSAC condition lookup of ${conditionInfo.system} code ${conditionInfo.code} failed after ` +
-      `${VSAC_MAX_FETCH_RETRIES + 1} attempts: ` +
+      `${VSAC_MAX_FETCH_RETRIES + 1} attempts. Returning fetch information with empty version ` +
       `${lastError instanceof Error ? lastError.message : String(lastError)}`,
-    { cause: lastError },
   );
+
+  // return default response information with empty version if we've exhausted the attempts
+  return buildEmptyCodedParamResponse(conditionInfo);
 }
 
 /**
@@ -325,8 +350,8 @@ export async function fetchConditionsFromVsac(
     const batch = conditionsToFetch.slice(startIdx, endIdx);
     const batchResults: CodedConditionParameter[] = await Promise.all(
       batch.map(async (conditionInfo) => {
-        const parameterInfo = await fetchConditionWithRetry(conditionInfo);
-        return { snomedCode: conditionInfo.code, ...parameterInfo };
+        const vsacResponse = await fetchConditionWithRetry(conditionInfo);
+        return vsacResponse;
       }),
     );
 
