@@ -3,7 +3,7 @@ import { fetchConditionWithRetry, fetchValueSetsFromVsac } from "./service";
 import { getVsacCondition, getVsacValueSet } from "./api-calls";
 import { suppressConsoleLogs } from "@/app/tests/integration/fixtures";
 import ExampleVsacValueSet from "../app/tests/assets/VSACValueSet.json";
-import { VSAC_MAX_FETCH_RETRIES } from "./utils";
+import { ErsdCondition, VSAC_MAX_FETCH_RETRIES } from "./utils";
 
 jest.mock("./api-calls", () => {
   const originalModule = jest.requireActual("./api-calls");
@@ -30,7 +30,12 @@ const mockGetVsacValueSet = getVsacValueSet as unknown as jest.Mock;
 const mockGetVsacCondition = getVsacCondition as unknown as jest.Mock;
 
 const EXAMPLE_VSAC_OID = "2.16.840.1.113762.1.4.1146.170";
-const CONDITION = "code1*system1*Condition One";
+const CONDITION: ErsdCondition = {
+  code: "code1",
+  system: "system 1",
+  text: "Condition One",
+  valueset_id: "1234567",
+};
 const PARAMS_RESPONSE = {
   data: {
     resourceType: "Parameters",
@@ -97,7 +102,9 @@ describe("fetchConditionWithRetry", () => {
     const promise = fetchConditionWithRetry(CONDITION);
     await jest.runAllTimersAsync();
 
-    expect((await promise).version).toBe("2024");
+    expect((await promise).parameter?.map((v) => v.valueString)).toInclude(
+      "2024",
+    );
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(2);
   });
 
@@ -109,7 +116,9 @@ describe("fetchConditionWithRetry", () => {
     const promise = fetchConditionWithRetry(CONDITION);
     await jest.runAllTimersAsync();
 
-    expect((await promise).version).toBe("2024");
+    expect((await promise)?.parameter?.map((v) => v.valueString)).toInclude(
+      "2024",
+    );
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(2);
   });
 
@@ -120,7 +129,7 @@ describe("fetchConditionWithRetry", () => {
     await jest.runAllTimersAsync();
 
     // 1 initial attempt + VSAC_MAX_FETCH_RETRIES (3) retries, then tolerate.
-    expect((await promise).version).toBe("");
+    expect((await promise)?.parameter?.map((v) => v.valueString)).toInclude("");
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(4);
   });
 
