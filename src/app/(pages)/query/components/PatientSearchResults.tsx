@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import { Patient } from "fhir/r4";
 
-import { Mode } from "@/constants";
+import { QueryStep } from "@/constants";
 import Backlink from "../../../ui/designSystem/backLink/Backlink";
 import PatientSearchResultsTable from "./patientSearchResults/PatientSearchResultsTable";
 import NoPatientsFound from "./patientSearchResults/NoPatientsFound";
@@ -16,7 +16,7 @@ import NoCertainPatientMatch from "./patientSearchResults/NoCertainPatientMatch"
 export interface PatientSearchResultsProps {
   patients: Patient[];
   goBack: () => void;
-  setMode: (mode: Mode) => void;
+  setQueryStep: (queryStep: QueryStep) => void;
   setPatientForQueryResponse: (patient: Patient) => void;
   uncertainMatchError: boolean;
   loading: boolean;
@@ -27,7 +27,7 @@ export interface PatientSearchResultsProps {
  * @param root0 - PatientSearchResults props.
  * @param root0.patients - The array of Patient resources.
  * @param root0.goBack - The function to go back to the previous page.
- * @param root0.setMode - Redirect function to handle results view routing
+ * @param root0.setQueryStep - Redirect function to handle results view routing
  * @param root0.setPatientForQueryResponse - Callback function to update the
  * patient being searched for
  * @param root0.uncertainMatchError - Whether there was an error with uncertain matches
@@ -38,7 +38,7 @@ const PatientSearchResults: React.FC<PatientSearchResultsProps> = ({
   patients,
   goBack,
   setPatientForQueryResponse,
-  setMode,
+  setQueryStep,
   loading,
   uncertainMatchError,
 }) => {
@@ -48,7 +48,7 @@ const PatientSearchResults: React.FC<PatientSearchResultsProps> = ({
 
   function handlePatientSelect(patient: Patient) {
     setPatientForQueryResponse(patient);
-    setMode("select-query");
+    setQueryStep("select-query");
   }
 
   return (

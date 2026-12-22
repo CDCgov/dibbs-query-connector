@@ -13,6 +13,7 @@ import { isAuthDisabledClientCheck } from "@/app/utils/client-auth";
 import { DataContext } from "@/app/utils/DataProvider";
 import { signOut } from "@/app/backend/session-management";
 import { Session } from "next-auth";
+import { QueryExecutionContext } from "@/app/utils/context/QueryExecutionProvider";
 
 interface HeaderProps {
   session: Session | null;
@@ -24,11 +25,17 @@ interface HeaderProps {
  * @returns The HeaderComponent component.
  */
 const HeaderComponent: React.FC<HeaderProps> = ({ session }) => {
+  const ctx = useContext(DataContext);
+  const queryContext = useContext(QueryExecutionContext);
+  if (!queryContext) {
+    throw Error("Query needs to be used in a QueryExecutionContext");
+  }
+  const { setQueryStep } = queryContext;
+
   const menuRef = useRef<HTMLDivElement>(null);
   const [showMenu, setShowMenu] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const ctx = useContext(DataContext);
   const isAuthDisabled = isAuthDisabledClientCheck(ctx?.runtimeConfig);
 
   const isLoggedIn = session !== null || isAuthDisabled;
@@ -88,6 +95,9 @@ const HeaderComponent: React.FC<HeaderProps> = ({ session }) => {
               className={`display-flex flex-align-center text-white-important text-decoration-none font-weight-normal-important`}
               href={landingPage}
               title={metadata.title}
+              onClick={() => {
+                setQueryStep("search");
+              }}
             >
               <span className={styles.siteLogoImage}>
                 <svg
@@ -111,6 +121,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ session }) => {
                   secondary
                   onClick={() => {
                     router.push(PAGES.QUERY);
+                    setQueryStep("search");
                   }}
                   className={classNames(
                     styles.runQueryBtn,

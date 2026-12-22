@@ -11,6 +11,7 @@ import SessionTimeout, {
 } from "./ui/components/sessionTimeout/sessionTimeout";
 import { returnPredefinedSessionObject } from "./utils/auth";
 import { headers } from "next/headers";
+import QueryExecutionContextProvider from "./utils/context/QueryExecutionProvider";
 
 // Intercept mocked requests in e2e tests
 if (process.env.RUN_FETCH_INTERCEPTOR === "true") {
@@ -52,10 +53,12 @@ export default async function RootLayout({
               idleTimeMsec={IDLE_TIMEOUT_MSEC}
               promptTimeMsec={PROMPT_TIMEOUT_MSEC}
             />
-            <Header session={session} />
-            <Page showSiteAlert={process.env.DEMO_MODE === "true"}>
-              {children}
-            </Page>
+            <QueryExecutionContextProvider>
+              <Header session={session} />
+              <Page showSiteAlert={process.env.DEMO_MODE === "true"}>
+                {children}
+              </Page>
+            </QueryExecutionContextProvider>
             <Footer />
           </DataProvider>
         </main>
