@@ -3,6 +3,8 @@ import { DibbsValueSet } from "@/app/models/entities/valuesets";
 import { ErsdConceptType, ersdToDibbsConceptMap } from "@/constants";
 import { BundleEntry, ValueSet as FhirValueSet } from "fhir/r4";
 import { ErsdCondition, ErsdPayload } from "./utils";
+import { ConditionStruct } from "@/app/backend/db-creation/seedSqlStructs";
+import { CodedConditionParameter } from "./service";
 
 /**
  * Helper function to clean URL info from code system data
@@ -199,4 +201,59 @@ export function createErsdPayload(
     conditions: conditions,
     oidToErsdResourceMap: oidToErsdResourceMap,
   } as ErsdPayload;
+}
+
+/**
+ * Function that takes VSAC input from committed artifact and composes the
+ * objects for database insertion
+ *
+ * @param vsacCondition - condition from VSAC.
+ * @param ersdCondition - condition from the eRSD.
+ * @returns Condition in DB structure for insertion
+ */
+export function composeConditionStruct(
+  vsacCondition: CodedConditionParameter,
+  ersdCondition: ErsdCondition,
+): ConditionStruct {
+  const versionHolder = (vsacCondition.parameter || []).find(
+    (p) => p.name === "version",
+  );
+  const versionArray = (versionHolder?.valueString || "").split("/");
+  // fallback to empty string when VSAC doesn't return something
+  const version = versionArray[versionArray.length - 1] ?? "";
+
+  return {
+    id: ersdCondition.code,
+    system: ersdCondition.system,
+    name: ersdCondition.text,
+    version: version,
+    category: "",
+  };
+}
+
+/**
+ * Helper function to compose condition structs for DB insertion from fetched artifacts.
+ * @param ersdPayload - the eRSD Payload
+ * @param fetchedConditions - conditions fetched from VSAC
+ * @returns conditionStructs - An array of conditions needed for DB insertion.
+ */
+export function composeDibbsConditions(
+  ersdPayload: ErsdPayload,
+  fetchedConditions: CodedConditionParameter[],
+) {
+  const codeIndexedErsdCondition: { [code: string]: ErsdCondition } = {};
+
+  ersdPayload.conditions.forEach((c) => {
+    codeIndexedErsdCondition[c.code] = c;
+  });
+
+  const conditionStructs = fetchedConditions.map((c) => {
+    if (codeIndexedErsdCondition[c.snomedCode]) {
+      return composeConditionStruct(c, codeIndexedErsdCondition[c.snomedCode]);
+    } else {
+      console.warn(`${c.snomedCode} not found`);
+    }
+  });
+
+  return conditionStructs.filter((c) => !!c);
 }

@@ -3,7 +3,7 @@ import { fetchConditionWithRetry, fetchValueSetsFromVsac } from "./service";
 import { getVsacCondition, getVsacValueSet } from "./api-calls";
 import { suppressConsoleLogs } from "@/app/tests/integration/fixtures";
 import ExampleVsacValueSet from "../app/tests/assets/VSACValueSet.json";
-import { VSAC_MAX_FETCH_RETRIES } from "./utils";
+import { ErsdCondition, VSAC_MAX_FETCH_RETRIES } from "./utils";
 
 jest.mock("./api-calls", () => {
   const originalModule = jest.requireActual("./api-calls");
@@ -30,13 +30,69 @@ const mockGetVsacValueSet = getVsacValueSet as unknown as jest.Mock;
 const mockGetVsacCondition = getVsacCondition as unknown as jest.Mock;
 
 const EXAMPLE_VSAC_OID = "2.16.840.1.113762.1.4.1146.170";
-const CONDITION = "code1*system1*Condition One";
+const CONDITION: ErsdCondition = {
+  code: "code1",
+  system: "system 1",
+  text: "Condition One",
+  valueset_id: "1234567",
+};
 const PARAMS_RESPONSE = {
   data: {
     resourceType: "Parameters",
-    parameter: [{ name: "version", valueString: "http://vsac/version/2024" }],
+    parameter: [
+      {
+        name: "name",
+        valueString: "SNOMEDCT",
+      },
+      {
+        name: "Oid",
+        valueString: "2.16.840.1.113883.6.96",
+      },
+      { name: "display", valueString: "Condition One" },
+      { name: "version", valueString: "http://vsac/version/2024" },
+    ],
   },
   success: true,
+};
+
+const EXPECTED_CONDITION_RESPONSE = {
+  snomedCode: "code1",
+  resourceType: "Parameters",
+  parameter: [
+    {
+      name: "name",
+      valueString: "SNOMEDCT",
+    },
+    {
+      name: "Oid",
+      valueString: "2.16.840.1.113883.6.96",
+    },
+    {
+      name: "display",
+      valueString: "Condition One",
+    },
+    { name: "version", valueString: "http://vsac/version/2024" },
+  ],
+};
+
+const EMPTY_CODED_PARAM_RESPONSE = {
+  snomedCode: "code1",
+  resourceType: "Parameters",
+  parameter: [
+    {
+      name: "name",
+      valueString: "SNOMEDCT",
+    },
+    {
+      name: "Oid",
+      valueString: "2.16.840.1.113883.6.96",
+    },
+    {
+      name: "display",
+      valueString: "Condition One",
+    },
+    { name: "version", valueString: "" },
+  ],
 };
 
 const OPERATION_OUTCOME = {
@@ -79,13 +135,7 @@ describe("fetchConditionWithRetry", () => {
 
     const result = await fetchConditionWithRetry(CONDITION);
 
-    expect(result).toEqual({
-      id: "code1",
-      system: "system1",
-      name: "Condition One",
-      version: "2024",
-      category: "",
-    });
+    expect(result).toEqual(EXPECTED_CONDITION_RESPONSE);
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(1);
   });
 
@@ -96,8 +146,11 @@ describe("fetchConditionWithRetry", () => {
 
     const promise = fetchConditionWithRetry(CONDITION);
     await jest.runAllTimersAsync();
+    const response = (await promise)?.parameter;
 
-    expect((await promise).version).toBe("2024");
+    expect(response?.find((v) => v.name === "version")?.valueString).toBe(
+      "http://vsac/version/2024",
+    );
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(2);
   });
 
@@ -109,7 +162,11 @@ describe("fetchConditionWithRetry", () => {
     const promise = fetchConditionWithRetry(CONDITION);
     await jest.runAllTimersAsync();
 
-    expect((await promise).version).toBe("2024");
+    const response = (await promise)?.parameter;
+
+    expect(response?.find((v) => v.name === "version")?.valueString).toBe(
+      "http://vsac/version/2024",
+    );
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(2);
   });
 
@@ -120,7 +177,9 @@ describe("fetchConditionWithRetry", () => {
     await jest.runAllTimersAsync();
 
     // 1 initial attempt + VSAC_MAX_FETCH_RETRIES (3) retries, then tolerate.
-    expect((await promise).version).toBe("");
+    const response = (await promise)?.parameter;
+
+    expect(response?.find((v) => v.name === "version")?.valueString).toBe("");
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(4);
   });
 
@@ -129,9 +188,11 @@ describe("fetchConditionWithRetry", () => {
       new Error("UMLS API Key not set", { cause: MISSING_API_KEY_LITERAL }),
     );
 
-    await expect(fetchConditionWithRetry(CONDITION)).rejects.toThrow(
-      "UMLS API Key not set",
-    );
+    const promise = fetchConditionWithRetry(CONDITION);
+    await jest.runAllTimersAsync();
+
+    const response = (await promise)?.parameter;
+    expect(response?.find((v) => v.name === "version")?.valueString).toBe("");
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(1);
   });
 
@@ -142,22 +203,21 @@ describe("fetchConditionWithRetry", () => {
       }),
     );
 
-    await expect(fetchConditionWithRetry(CONDITION)).rejects.toMatchObject({
-      message: expect.stringContaining("VSAC rejected the UMLS API key"),
-      cause: INVALID_API_KEY_LITERAL,
-    });
+    const promise = fetchConditionWithRetry(CONDITION);
+    await jest.runAllTimersAsync();
+
+    const response = (await promise)?.parameter;
+    expect(response?.find((v) => v.name === "version")?.valueString).toBe("");
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(1);
   });
 
-  it("throws after exhausting retries on a persistent transport failure", async () => {
+  it("returns empty string for version after exhausting retries on a persistent transport failure", async () => {
     mockGetVsacCondition.mockRejectedValue(new Error("fetch failed"));
 
     const promise = fetchConditionWithRetry(CONDITION);
-    const assertion = expect(promise).rejects.toThrow(
-      /failed after 4 attempts/,
-    );
     await jest.runAllTimersAsync();
-    await assertion;
+    const response = (await promise)?.parameter;
+    expect(response?.find((v) => v.name === "version")?.valueString).toBe("");
 
     expect(mockGetVsacCondition).toHaveBeenCalledTimes(4);
   });

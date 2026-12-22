@@ -16,20 +16,20 @@ import {
   insertValueSet,
 } from "./lib";
 import { DbClient } from "../db/service";
-import {
-  fetchErsdPayload,
-  fetchConditionWithRetry,
-  fetchDibbsValueSets,
-} from "@/seed/service";
-import {
-  ErsdPayload,
-  sleep,
-  VSAC_BATCH_DELAY_MS,
-  VSAC_FETCH_BATCH_SIZE,
-  VSAC_MAX_FETCH_RETRIES,
-} from "@/seed/utils";
+import { VSAC_MAX_FETCH_RETRIES, type ErsdPayload } from "@/seed/utils";
 import { auditable } from "../audit-logs/decorator";
 import { adminRequired } from "../db/decorators/auth";
+import {
+  readErsdFromArtifact,
+  readVsacFromArtifact,
+} from "./read-db-artifacts";
+import { ErsdConceptType } from "@/constants";
+import {
+  composeDibbsConditions,
+  createErsdPayload,
+  translateVSACToInternalValueSet,
+} from "@/seed/process-data";
+import { ValueSet } from "fhir/r4";
 
 class SeedingService {
   /**
@@ -43,6 +43,7 @@ class SeedingService {
    * up with our DB Config Pool's connection thread timeout setting.
    * @param ersdPayload A data structure of IDs to lookup and clinical service mappings for
    * each such ID.
+   * @param conditionStructs ConditionStructs to insert into the DB
    * @param batchSize The number of asynchronous calls to fire at once. Default is 100.
    * @param dbClient - The client to be used to allow seeding to be transactional. We
    * neeed to manually manage the client connection rather than delegating it to the
@@ -50,13 +51,12 @@ class SeedingService {
    */
   static async seedBatchValueSetsFromVsac(
     ersdPayload: ErsdPayload,
+    conditionStructs: ConditionStruct[],
     dbClient: DbClient,
-    batchSize = VSAC_FETCH_BATCH_SIZE,
   ) {
-    const { valuesets, oidsToVersion, retiredOids } = await fetchDibbsValueSets(
-      ersdPayload,
-      batchSize,
-    );
+    const { valuesets, oidsToVersion, retiredOids } =
+      await composeDibbsValueSets(ersdPayload);
+
     for (const vs of valuesets) {
       // Retired value sets can come back without concepts. They're tracked in
       // retiredOids for the condition mappings below, so skip the insert.
@@ -97,42 +97,6 @@ class SeedingService {
     // Step one is filtering out duplicates, since we just assembled
     // condition mappings directly from value sets
     console.log("Inserting eRSD condition data");
-    const conditionSet = new Set<string>();
-    ersdPayload.conditions.forEach((c) => {
-      const repString = c.code + "*" + c.system + "*" + c.text;
-      conditionSet.add(repString);
-    });
-
-    // Create DB based condition structures. These VSAC lookups used to fire all
-    // at once via Promise.all with no batching, throttling, or retry. On a
-    // constrained egress path (e.g. ECS behind a NAT gateway) a burst of hundreds
-    // of simultaneous TLS connections to VSAC regularly triggers a transient
-    // "fetch failed" (connection reset / timeout), and because Promise.all rejects
-    // on the first failure a single network blip aborted and rolled back the whole
-    // seed. Batch the lookups (matching the value set path's concurrency) and retry
-    // transient failures so the seed survives intermittent network issues.
-    const conditionStrings = Array.from(conditionSet);
-    const conditionStructs: ConditionStruct[] = [];
-
-    for (
-      let startIdx = 0;
-      startIdx < conditionStrings.length;
-      startIdx += batchSize
-    ) {
-      const endIdx = Math.min(startIdx + batchSize, conditionStrings.length);
-      console.log("Fetching condition versions", startIdx, "to", endIdx);
-      const batch = conditionStrings.slice(startIdx, endIdx);
-      const batchResults = await Promise.all(
-        batch.map((cString) => fetchConditionWithRetry(cString)),
-      );
-      conditionStructs.push(...batchResults);
-
-      // Courtesy pause between batches so we don't overwhelm VSAC's API.
-      if (endIdx < conditionStrings.length) {
-        await sleep(VSAC_BATCH_DELAY_MS);
-      }
-    }
-
     // Now insert them
     await insertDBStructArray(conditionStructs, "conditions", dbClient);
 
@@ -201,13 +165,26 @@ class SeedingService {
       await dbClient.connect();
       await dbClient.query("BEGIN");
       try {
-        const ersdPayload = await fetchErsdPayload();
+        console.log("Reading eRSD resource from disk");
+        const ersdPayload = await composeErsdPayload();
         if (!ersdPayload) {
           throw new Error("Could not load eRSD, aborting DIBBs DB creation");
         }
 
+        console.log("Building conditions from VSAC artifact");
+        const { conditions } = await composeVsacPayload();
+
+        const conditionsToInsert = composeDibbsConditions(
+          ersdPayload,
+          conditions,
+        );
+
         console.log("Seeding valuesets and relationships from VSAC");
-        await SeedingService.seedBatchValueSetsFromVsac(ersdPayload, dbClient);
+        await SeedingService.seedBatchValueSetsFromVsac(
+          ersdPayload,
+          conditionsToInsert,
+          dbClient,
+        );
         console.log(
           "Valuesets and relationships seeded successfully. Proceeding to seed static custom data.",
         );
@@ -275,7 +252,65 @@ class SeedingService {
       return { success: true };
     }
   }
+
+  @adminRequired
+  /**
+   * Function to fetch valuesets from VSAC and map them to internal valueset representation
+   * @param ersdPayload - the eRSD payload to inform which valuesets needing fetching
+   * @param batchSize - batch size to not overwhelm the VSAC API - 100 by default
+   * @returns DibbsValueset[] - an array of DibbsValueset objects
+   */
+  static async composeDibbsValueSets(ersdPayload: ErsdPayload) {
+    const vsacValueSets = (await readVsacFromArtifact())["valuesets"];
+
+    const oidsToVersion: Map<String, String> = new Map<String, String>();
+    const retiredOids: Set<String> = new Set<String>();
+
+    const internalValueSets = vsacValueSets
+      .filter((v) => v.id !== undefined)
+      .map((v) => {
+        const eRSDType: ErsdConceptType = ersdPayload.oidToErsdResourceMap.get(
+          v.id as string,
+        ) as ErsdConceptType;
+
+        const internalValueSet = translateVSACToInternalValueSet(v, eRSDType);
+
+        oidsToVersion.set(v.id as string, internalValueSet.valueSetVersion);
+
+        // Found a retired OID, store it so we don't insert condition mappings on it
+        if (internalValueSet.concepts === undefined) {
+          retiredOids.add(internalValueSet.valueSetExternalId || "");
+        }
+        return internalValueSet;
+      });
+
+    return {
+      valuesets: internalValueSets,
+      oidsToVersion: oidsToVersion,
+      retiredOids: retiredOids,
+    };
+  }
 }
 
 export const createDibbsDB = SeedingService.createDibbsDB;
 export const checkDBForData = SeedingService.checkDBForData;
+export const composeDibbsValueSets = SeedingService.composeDibbsValueSets;
+
+async function composeErsdPayload() {
+  const ersd = await readErsdFromArtifact();
+  const ersdValuesets = ersd.filter(
+    (e): e is ValueSet =>
+      (e as { resourceType?: string })?.resourceType === "ValueSet",
+  );
+
+  return createErsdPayload(ersdValuesets);
+}
+
+async function composeVsacPayload() {
+  const vsac = await readVsacFromArtifact();
+
+  return {
+    valuesets: vsac["valuesets"],
+    conditions: vsac["conditions"],
+  };
+}
