@@ -18,9 +18,6 @@ services:
       - ${ENV_FILE:-.env}
     environment:
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:-}
-      # Mitigates CVE-2026-114938 (JDK Base64 intrinsic overflow). Remove once
-      # the image ships a patched JDK. See keycloak/keycloak#55293.
-      JAVA_OPTS_APPEND: "-XX:-UseBASE64Intrinsics"
       KC_HOSTNAME: http://localhost:8081
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: true
     restart: always
