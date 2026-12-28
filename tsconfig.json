@@ -50,7 +50,8 @@
     "setup-scripts/gen-keys.ts",
     ".next/dev/types/**/*.ts",
     ".next/dev/dev/types/**/*.ts",
-    "src/seed/index.mts"
+    "src/seed/index.mts",
+    "src/seed/validate/index.mts"
   ],
   "exclude": [
     "node_modules"
