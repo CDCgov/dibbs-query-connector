@@ -84,6 +84,28 @@ To group value sets by condition and to group the conditions by type, the Query 
 
 In order to make the dev process as low-lift as possible, we want to avoid executing the `db-creation` scripts when booting up the application in dev mode via `npm run dev` or `npm run dev-win`. To that end, we've created a `pg_dump` file containing all the value sets, concepts, and foreign key mappings that would be extracted from a fresh pull of the eRSD and processed through our creation functions. This file, `vs_dump.sql` has been mounted into the docker volume of our postgres DB when running in dev mode as an entrypoint script. This means it will be automatically executed when the DB is freshly spun up. You shouldn't need to do anything to facilitate this mounting or file running.
 
+### Updating the eRSD and VSAC artifacts
+
+The eRSD and VSAC data used for seeding is committed to the repo in `src/app/artifacts`. To update it to the latest releases:
+
+1. Make sure `ERSD_API_KEY` and `UMLS_API_KEY` are set in your `.env`.
+2. Run `npm run gen-api-artifacts` to fetch the data and write the new files.
+3. Run `npm run validate-api-artifacts` to check the new files and see what changed. **CI doesn't run this, so run it every time you regenerate the artifacts.**
+4. Fix any failed checks, and review the content changes. The JSON files are too large to review as a git diff, so paste the output into your pull request for reviewers.
+5. If the new release has a different filename, delete the old JSON file. Then commit the new files along with their manifests.
+
+The validation script works offline and has two parts:
+
+- **Artifact checks** confirm that the files are complete and that the eRSD and VSAC data agree with each other. The command fails if any check does.
+- **Content changes** list the value sets, codes and conditions that differ from `main`. These are for review only and never fail the command.
+
+By default, the script compares against the point where your branch split from `origin/main`, so run `git fetch` first if your copy is out of date. You can also pass these options:
+
+- `npm run validate-api-artifacts -- --base HEAD` compares against another git ref, in this case your last commit.
+- `npm run validate-api-artifacts -- --full` lists every change instead of shortening long lists.
+
+If a check reports a new eRSD value set that's left out of the seed, VSAC can't look it up. Confirm that leaving it out is intended before adding it to `KNOWN_SKIPPED_ERSD_IDS` in `src/seed/validate/checks.ts`.
+
 ### Updating the pg_dump
 
 If the DB extract file ever needs to be updated, you can use the following simple process:
