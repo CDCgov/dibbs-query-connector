@@ -1,8 +1,6 @@
 import { Bundle, Resource, ValueSet, Parameters } from "fhir/r4";
 import { writeFile, access, constants, readFile } from "fs/promises";
 import { createHash } from "crypto";
-import { createReadStream } from "fs";
-import { pipeline } from "stream/promises";
 import { getVsacCapability } from "./api-calls";
 import { VsacResult } from "./utils";
 import { CodedConditionParameter } from "./service";
@@ -121,7 +119,7 @@ export async function writeErsdData(
   );
 
   await writeFile(filePath, JSON.stringify(data?.entry), "utf-8");
-  const fileHash = await calculateSha256(filePath);
+  const fileHash = await calculateContentHash(filePath);
   const { manifestDetails, ersdValueSets } = generateErsdManifestDetails(
     data,
     fileHash,
@@ -132,7 +130,20 @@ export async function writeErsdData(
   return { ersdManifest: manifestDetails, ersdValueSets };
 }
 
-async function generateVsacIdentificationProperties() {
+export type VsacRelease = {
+  releaseVersion: string;
+  releaseDate: string;
+  filename: string;
+};
+
+/**
+ * Fetches the VSAC release metadata used to name and version the VSAC artifact.
+ * Separate from writeVSACData so that every network call can finish before
+ * anything is written to disk.
+ * @returns The VSAC release version, date and base filename
+ * @throws Error if the VSAC capability statement can't be fetched
+ */
+export async function fetchVsacRelease(): Promise<VsacRelease> {
   const vsacCapabilityMetadata = await getVsacCapability();
   if (!vsacCapabilityMetadata.success) {
     throw Error("VSAC capability fetch failed");
@@ -175,6 +186,7 @@ async function generateVsacManifestDetails(
  * @param valueSetData Fetched VSAC bundle. Will use the bundle ID as the filename
  * @param parameterData Condition Parameters resources fetched from VSAC. Will use the bundle ID as the filename
  * @param ersd Corresponding eRSD bundle. Will use the bundle ID in the resulting filename
+ * @param vsacRelease VSAC release metadata from fetchVsacRelease
  * @param outputDir Output directory to write the final artifacts to
  * @param manifestVersion
  * @returns None - compiled resource file will be written to disk
@@ -183,14 +195,11 @@ export async function writeVSACData(
   valueSetData: VsacResult[],
   parameterData: CodedConditionParameter[],
   ersd: Bundle,
+  vsacRelease: VsacRelease,
   outputDir: string,
   manifestVersion: number,
 ) {
-  const {
-    releaseVersion,
-    releaseDate,
-    filename: vsacFilename,
-  } = await generateVsacIdentificationProperties();
+  const { releaseVersion, releaseDate, filename: vsacFilename } = vsacRelease;
   const { filename: ersdFilename } = generateErsdIdentificationProperties(ersd);
 
   const valueSets = valueSetData.map((r) => r.vs);
@@ -206,7 +215,7 @@ export async function writeVSACData(
   );
   console.log("✅ File written successfully!");
 
-  const fileHash = await calculateSha256(filePath);
+  const fileHash = await calculateContentHash(filePath);
   const { manifestDetails } = await generateVsacManifestDetails(
     valueSets,
     filename,
@@ -253,18 +262,16 @@ export async function checkForCompatibleManifest(
  * @param data - manifest data to write
  */
 export async function createManifest(mainfestPath: string, data: ApiManifest) {
-  await writeFile(mainfestPath, JSON.stringify(data), "utf-8");
+  await writeFile(mainfestPath, JSON.stringify(data, null, 2) + "\n", "utf-8");
 }
 
 /**
- * Creates a hash from a file to be used for mainfest indexing.  
- * @param filePath
- * @returns string - sha256 hash string to write to the mainfest file.
+ * Hashes the parsed content of a JSON file for the manifest. Whitespace is
+ * normalized away first, so reformatting a file doesn't change its hash.
+ * @param filePath Path of the JSON file to hash
+ * @returns string - sha256 hash string to write to the manifest file.
  */
-export async function calculateSha256(filePath: string) {
-  const hash = createHash("sha256");
-  const fileStream = createReadStream(filePath);
-
-  await pipeline(fileStream, hash);
-  return hash.digest("hex").toString();
+export async function calculateContentHash(filePath: string) {
+  const content = JSON.parse(await readFile(filePath, "utf-8"));
+  return createHash("sha256").update(JSON.stringify(content)).digest("hex");
 }

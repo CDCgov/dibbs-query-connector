@@ -339,15 +339,24 @@ export async function fetchConditionsFromVsac(
   // seed. Batch the lookups (matching the value set path's concurrency) and retry
   // transient failures so the seed survives intermittent network issues.
   const results: CodedConditionParameter[] = [];
+
+  // The eRSD lists a condition once per linked value set, so the same code shows
+  // up many times. Each one only needs a single lookup.
+  const uniqueConditions = [
+    ...new Map(
+      conditionsToFetch.map((c) => [`${c.system}|${c.code}`, c]),
+    ).values(),
+  ];
+
   for (
     let startIdx = 0;
-    startIdx < conditionsToFetch.length;
+    startIdx < uniqueConditions.length;
     startIdx += batchSize
   ) {
-    const endIdx = Math.min(startIdx + batchSize, conditionsToFetch.length);
+    const endIdx = Math.min(startIdx + batchSize, uniqueConditions.length);
     console.log("Fetching conditions", startIdx, "to", endIdx);
 
-    const batch = conditionsToFetch.slice(startIdx, endIdx);
+    const batch = uniqueConditions.slice(startIdx, endIdx);
     const batchResults: CodedConditionParameter[] = await Promise.all(
       batch.map(async (conditionInfo) => {
         const vsacResponse = await fetchConditionWithRetry(conditionInfo);
@@ -358,7 +367,7 @@ export async function fetchConditionsFromVsac(
     results.push(...batchResults);
 
     // Courtesy pause between batches so we don't overwhelm VSAC's API.
-    if (endIdx < conditionsToFetch.length) {
+    if (endIdx < uniqueConditions.length) {
       await sleep(VSAC_BATCH_DELAY_MS);
     }
   }

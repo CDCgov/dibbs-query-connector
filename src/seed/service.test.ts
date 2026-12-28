@@ -1,5 +1,9 @@
 import { MISSING_API_KEY_LITERAL, INVALID_API_KEY_LITERAL } from "@/constants";
-import { fetchConditionWithRetry, fetchValueSetsFromVsac } from "./service";
+import {
+  fetchConditionsFromVsac,
+  fetchConditionWithRetry,
+  fetchValueSetsFromVsac,
+} from "./service";
 import { getVsacCondition, getVsacValueSet } from "./api-calls";
 import { suppressConsoleLogs } from "@/app/tests/integration/fixtures";
 import ExampleVsacValueSet from "../app/tests/assets/VSACValueSet.json";
@@ -342,5 +346,25 @@ describe("fetchValueSetsFromVsac", () => {
     await assertion;
 
     expect(mockGetVsacValueSet).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("fetchConditionsFromVsac", () => {
+  beforeEach(() => {
+    suppressConsoleLogs();
+    mockGetVsacCondition.mockReset();
+  });
+
+  it("looks up a condition linked to several value sets only once", async () => {
+    mockGetVsacCondition.mockResolvedValue(PARAMS_RESPONSE);
+
+    const result = await fetchConditionsFromVsac([
+      CONDITION,
+      { ...CONDITION, valueset_id: "7654321" },
+      { ...CONDITION, code: "code2" },
+    ]);
+
+    expect(mockGetVsacCondition).toHaveBeenCalledTimes(2);
+    expect(result.map((c) => c.snomedCode)).toEqual(["code1", "code2"]);
   });
 });

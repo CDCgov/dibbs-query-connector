@@ -6,6 +6,7 @@ import {
 import {
   checkForCompatibleManifest,
   createManifest,
+  fetchVsacRelease,
   writeErsdData,
   writeVSACData,
 } from "./write-to-disk";
@@ -39,14 +40,6 @@ try {
     );
   }
 
-  const ersd = await fetchAndProcessErsdResources();
-  const { ersdManifest, ersdValueSets } = await writeErsdData(
-    ersd,
-    ERSD_ARTIFACT_PATH,
-    ERSD_MANIFEST_VERSION,
-  );
-  await createManifest(ERSD_MANIFEST_PATH, ersdManifest);
-
   const isVsacManifestCompatible = await checkForCompatibleManifest(
     VSAC_MANIFEST_PATH,
     VSAC_MANIFEST_VERSION,
@@ -57,22 +50,35 @@ try {
       `Incompatible VSAC manifest: expected ${VSAC_MANIFEST_VERSION} incompatible with ${isVsacManifestCompatible.version}`,
     );
   }
+  const ersd = await fetchAndProcessErsdResources();
+  const ersdValueSets = ersd.entry?.filter(
+    (e) => e.resource?.resourceType === "ValueSet",
+  );
   const ersdPayload = createErsdPayload(ersdValueSets);
-  const vsacPayload = await fetchConditionsFromVsac(ersdPayload.conditions);
-
+  const vsacConditions = await fetchConditionsFromVsac(ersdPayload.conditions);
   const vsacValueSets = await fetchValueSetsFromVsac(
     ersdPayload,
     VSAC_FETCH_BATCH_SIZE,
   );
+  const vsacRelease = await fetchVsacRelease();
 
+  const { ersdManifest } = await writeErsdData(
+    ersd,
+    ERSD_ARTIFACT_PATH,
+    ERSD_MANIFEST_VERSION,
+  );
   const vsacManifest = await writeVSACData(
     vsacValueSets,
-    vsacPayload,
+    vsacConditions,
     ersd,
+    vsacRelease,
     VSAC_ARTIFACT_PATH,
     VSAC_MANIFEST_VERSION,
   );
+
+  await createManifest(ERSD_MANIFEST_PATH, ersdManifest);
   await createManifest(VSAC_MANIFEST_PATH, vsacManifest);
 } catch (error) {
   console.error("❌ Error updating API artifact files:", error);
+  process.exitCode = 1;
 }
