@@ -82,6 +82,9 @@ COPY --from=installer /app/flyway/conf/flyway.conf ../flyway/conf/flyway.conf
 COPY --from=installer /app/flyway/sql ../flyway/sql
 COPY --from=installer /app/src/app/assets ./.next/server/app/assets
 
+# eRSD and VSAC data for seeding, read from this path by read-db-artifacts.ts
+COPY --from=installer --chown=nextjs:nodejs /app/src/app/artifacts ./src/app/artifacts
+
 # Automatically leverage output traces to reduce image size
 COPY --from=installer --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=installer --chown=nextjs:nodejs /app/.next/static ./.next/static
