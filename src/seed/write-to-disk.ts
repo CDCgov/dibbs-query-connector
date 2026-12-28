@@ -5,7 +5,7 @@ import { getVsacCapability } from "./api-calls";
 import { VsacResult } from "./utils";
 import { CodedConditionParameter } from "./service";
 
-type ApiManifestFile = {
+export type ApiManifestFile = {
   version: string;
   releaseDate: string;
   hash: string;
@@ -266,12 +266,20 @@ export async function createManifest(mainfestPath: string, data: ApiManifest) {
 }
 
 /**
- * Hashes the parsed content of a JSON file for the manifest. Whitespace is
- * normalized away first, so reformatting a file doesn't change its hash.
+ * Hashes parsed JSON content for the manifest. Working from the parsed content
+ * means that reformatting a file doesn't change its hash.
+ * @param content Parsed JSON content
+ * @returns string - sha256 hash string
+ */
+export function hashContent(content: unknown) {
+  return createHash("sha256").update(JSON.stringify(content)).digest("hex");
+}
+
+/**
+ * Hashes the parsed content of a JSON file for the manifest.
  * @param filePath Path of the JSON file to hash
  * @returns string - sha256 hash string to write to the manifest file.
  */
 export async function calculateContentHash(filePath: string) {
-  const content = JSON.parse(await readFile(filePath, "utf-8"));
-  return createHash("sha256").update(JSON.stringify(content)).digest("hex");
+  return hashContent(JSON.parse(await readFile(filePath, "utf-8")));
 }
