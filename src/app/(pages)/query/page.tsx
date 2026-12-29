@@ -1,5 +1,5 @@
 "use client";
-import React, { Suspense, useContext, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 
 import ResultsView from "./components/ResultsView";
 import PatientSearchResults from "./components/PatientSearchResults";
@@ -18,10 +18,10 @@ import {
 import { getFhirServerNames } from "@/app/backend/fhir-servers/service";
 import Skeleton from "react-loading-skeleton";
 import QueryExecutionContextProvider, {
-  QueryExecutionContext,
+  loadQueryExectionContext,
 } from "@/app/utils/context/QueryExecutionProvider";
 import { CustomUserQuery } from "@/app/models/entities/query";
-import { LayoutContext } from "@/app/utils/context/LayoutProvider";
+import { loadLayoutContext } from "@/app/utils/context/LayoutProvider";
 
 const blankUserQuery = {
   queryId: "",
@@ -35,17 +35,8 @@ const blankUserQuery = {
  * @returns - The Query component.
  */
 const Query: React.FC = () => {
-  const layoutContext = useContext(LayoutContext);
-  const queryContext = useContext(QueryExecutionContext);
-
-  if (!queryContext || !layoutContext) {
-    throw Error(
-      "Page needs to be used in a LayoutContext and a QueryExecutionContext",
-    );
-  }
-
-  const { setCurrentPage } = layoutContext;
-  const { queryStep, setQueryStep } = queryContext;
+  const { setCurrentPage } = loadLayoutContext();
+  const { queryStep, setQueryStep } = loadQueryExectionContext();
 
   const [selectedQuery, setSelectedQuery] = useState<CustomUserQuery>(
     structuredClone(blankUserQuery),

@@ -12,7 +12,7 @@ import { returnPredefinedSessionObject } from "./utils/auth";
 import { headers } from "next/headers";
 import QueryExecutionContextProvider from "./utils/context/QueryExecutionProvider";
 import LayoutContextProvider from "./utils/context/LayoutProvider";
-import DataProvider from "./utils/DataProvider";
+import DataContextProvider from "./utils/context/DataProvider";
 
 // Intercept mocked requests in e2e tests
 if (process.env.RUN_FETCH_INTERCEPTOR === "true") {
@@ -53,7 +53,10 @@ export default async function RootLayout({
             runtimeConfig={runtimeConfig}
             session={session}
           >
-            <DataProvider runtimeConfig={runtimeConfig} session={session}>
+            <DataContextProvider
+              runtimeConfig={runtimeConfig}
+              session={session}
+            >
               <SessionTimeout
                 idleTimeMsec={IDLE_TIMEOUT_MSEC}
                 promptTimeMsec={PROMPT_TIMEOUT_MSEC}
@@ -65,7 +68,7 @@ export default async function RootLayout({
                 </Page>
               </QueryExecutionContextProvider>
               <Footer />
-            </DataProvider>
+            </DataContextProvider>
           </LayoutContextProvider>
         </main>
       </body>

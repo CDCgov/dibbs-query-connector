@@ -1,6 +1,5 @@
 import React, {
   useState,
-  useContext,
   useRef,
   useEffect,
   Dispatch,
@@ -18,7 +17,6 @@ import {
   confirmDelete,
   handleCopy,
 } from "./utils";
-import { DataContext, DataContextValue } from "@/app/utils/DataProvider";
 import classNames from "classnames";
 import { ConditionsMap, EMPTY_QUERY_SELECTION } from "../utils";
 import { CustomUserQuery } from "@/app/models/entities/query";
@@ -27,6 +25,7 @@ import { showToastConfirmation } from "@/app/ui/designSystem/toast/Toast";
 import LoadingRow from "@/app/ui/components/loading/loadingRow";
 import Skeleton from "react-loading-skeleton";
 import { getConditionsData } from "@/app/backend/query-building/service";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 
 interface UserQueriesDisplayProps {
   queries: CustomUserQuery[];
@@ -51,7 +50,7 @@ export const MyQueriesDisplay: React.FC<UserQueriesDisplayProps> = ({
   loading,
   setQueries,
 }) => {
-  const queryContext = useContext(DataContext) || ({} as DataContextValue);
+  const { setSelectedQuery, setData } = loadDataContext();
 
   const [conditionIdToDetailsMap, setConditionIdToDetailsMap] =
     useState<ConditionsMap>();
@@ -59,11 +58,7 @@ export const MyQueriesDisplay: React.FC<UserQueriesDisplayProps> = ({
 
   const handleEdit = (queryName: string, queryId: string) => {
     try {
-      if (!queryContext?.setSelectedQuery) {
-        throw new Error("Missing DataContext or setSelectedQuery");
-      }
-
-      queryContext.setSelectedQuery({ queryName, queryId });
+      setSelectedQuery({ queryName, queryId });
       setBuildStep("valueset");
     } catch (err) {
       console.error("Failed to handle edit:", err);
@@ -107,8 +102,8 @@ export const MyQueriesDisplay: React.FC<UserQueriesDisplayProps> = ({
         handleDelete,
         queries,
         setQueries,
-        queryContext,
         setDeletedQuery,
+        setData,
       )}
       <div className="display-flex flex-justify-between flex-align-center width-full margin-bottom-4">
         <h1 className="flex-align-center margin-0">
@@ -121,10 +116,8 @@ export const MyQueriesDisplay: React.FC<UserQueriesDisplayProps> = ({
             <Button
               onClick={() => {
                 setBuildStep("condition");
-                queryContext?.setSelectedQuery?.(
-                  structuredClone(EMPTY_QUERY_SELECTION),
-                );
-                queryContext?.setData?.(null);
+                setSelectedQuery(structuredClone(EMPTY_QUERY_SELECTION));
+                setData(null);
               }}
               className={styles.createQueryButton}
               type="button"

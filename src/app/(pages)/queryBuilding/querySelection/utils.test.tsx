@@ -12,7 +12,7 @@ import { deleteQueryById } from "@/app/backend/query-building/service";
 import { showToastConfirmation } from "@/app/ui/designSystem/toast/Toast";
 import { ModalRef } from "@/app/ui/designSystem/modal/Modal";
 import { CustomUserQuery } from "@/app/models/entities/query";
-import { DataContextValue } from "@/app/utils/DataProvider";
+import { DataContextValue } from "@/app/utils/context/DataProvider";
 
 jest.mock("@/app/backend/query-building/service", () => ({
   deleteQueryById: jest.fn(),

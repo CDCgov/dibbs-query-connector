@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, ReactNode, useState } from "react";
+import { createContext, ReactNode, useContext, useState } from "react";
 import { SessionProvider } from "next-auth/react";
 import { PageType } from "@/constants";
 import { ToastConfigOptions } from "../../ui/designSystem/toast/Toast";
@@ -63,6 +63,21 @@ export function LayoutContextProvider({
       </SessionProvider>
     </LayoutContext.Provider>
   );
+}
+
+/**
+ * Helper function to load a layout context, throwing if the component is improperly wrapped.
+ * @throws If function isn't properly wrapped in a LayoutContextProvider
+ * @returns Layout context
+ */
+export function loadLayoutContext() {
+  const layoutContext = useContext(LayoutContext);
+
+  if (!layoutContext) {
+    throw Error("Page needs to be used in a LayoutContextProvider");
+  }
+
+  return layoutContext;
 }
 
 export default LayoutContextProvider;

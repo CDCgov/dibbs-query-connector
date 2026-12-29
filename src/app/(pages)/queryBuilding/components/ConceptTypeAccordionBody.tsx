@@ -4,7 +4,6 @@ import styles from "../buildFromTemplates/conditionTemplateSelection.module.scss
 import React, {
   ChangeEvent,
   MouseEvent,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -35,11 +34,11 @@ import DateRangePicker, {
   DateRangeInfo,
   DateRangePickerRef,
 } from "@/app/ui/designSystem/timeboxing/DateRangePicker";
-import { DataContext } from "@/app/utils/DataProvider";
 import {
   deleteTimeboxSettings,
   updateTimeboxSettings,
 } from "@/app/backend/query-timefiltering";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 
 type ConceptTypeAccordionBodyProps = {
   activeValueSets: { [vsId: string]: FilterableValueSet };
@@ -80,6 +79,7 @@ const ConceptTypeAccordionBody: React.FC<ConceptTypeAccordionBodyProps> = ({
   updateTimeboxRange,
   tableSearchFilter = "",
 }) => {
+  const { selectedQuery } = loadDataContext();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [curValueSet, setCurValueSet] = useState<DibbsValueSet>();
   const [curConcepts, setCurConcepts] = useState<FilterableConcept[]>([]);
@@ -88,7 +88,6 @@ const ConceptTypeAccordionBody: React.FC<ConceptTypeAccordionBodyProps> = ({
   const areItemsFiltered = tableSearchFilter !== "";
   const focusRef = useRef<HTMLButtonElement>(null);
   const dateRef = useRef<DateRangePickerRef>(null);
-  const queryContext = useContext(DataContext);
 
   useEffect(() => {
     if (curValueSet) {
@@ -263,7 +262,7 @@ const ConceptTypeAccordionBody: React.FC<ConceptTypeAccordionBodyProps> = ({
   );
 
   const handleTimeboxUpdate = async () => {
-    const queryId = queryContext?.selectedQuery?.queryId;
+    const queryId = selectedQuery?.queryId;
     const conceptType = accordionConceptType;
 
     const startDate = dateRef.current?.getStartDate();
@@ -294,12 +293,12 @@ const ConceptTypeAccordionBody: React.FC<ConceptTypeAccordionBodyProps> = ({
     }
 
     showToastConfirmation({
-      body: `${queryContext?.selectedQuery?.queryName} filter on ${conceptType} successfully applied`,
+      body: `${selectedQuery?.queryName} filter on ${conceptType} successfully applied`,
     });
   };
 
   const handleTimeboxClear = async () => {
-    const queryId = queryContext?.selectedQuery?.queryId;
+    const queryId = selectedQuery?.queryId;
     const conceptType = accordionConceptType;
 
     if (queryId) {

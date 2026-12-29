@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button, Icon } from "@trussworks/react-uswds";
 import styles from "./header.module.scss";
 import { metadata } from "@/constants";
@@ -12,8 +12,8 @@ import { UserRole } from "@/app/models/entities/users";
 import { isAuthDisabledClientCheck } from "@/app/utils/client-auth";
 import { signOut } from "@/app/backend/session-management";
 import { Session } from "next-auth";
-import { QueryExecutionContext } from "@/app/utils/context/QueryExecutionProvider";
-import { LayoutContext } from "@/app/utils/context/LayoutProvider";
+import { loadQueryExectionContext } from "@/app/utils/context/QueryExecutionProvider";
+import { loadLayoutContext } from "@/app/utils/context/LayoutProvider";
 
 interface HeaderProps {
   session: Session | null;
@@ -25,19 +25,10 @@ interface HeaderProps {
  * @returns The HeaderComponent component.
  */
 const HeaderComponent: React.FC<HeaderProps> = ({ session }) => {
-  const layoutContext = useContext(LayoutContext);
-  const queryContext = useContext(QueryExecutionContext);
+  const { runtimeConfig } = loadLayoutContext();
+  const { setQueryStep } = loadQueryExectionContext();
 
-  if (!queryContext || !layoutContext) {
-    throw Error(
-      "This page needs to be used in a QueryExecutionContext and LayoutContext",
-    );
-  }
-
-  const isAuthDisabled = isAuthDisabledClientCheck(
-    layoutContext?.runtimeConfig,
-  );
-  const { setQueryStep } = queryContext;
+  const isAuthDisabled = isAuthDisabledClientCheck(runtimeConfig);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const [showMenu, setShowMenu] = useState(false);

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import classNames from "classnames";
 import {
   Alert,
@@ -10,7 +10,7 @@ import {
   Select,
 } from "@trussworks/react-uswds";
 import styles from "./codeLibrary.module.scss";
-import { DataContext } from "@/app/utils/DataProvider";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 import WithAuth from "@/app/ui/components/withAuth/WithAuth";
 import Backlink from "@/app/ui/designSystem/backLink/Backlink";
 import SearchField from "@/app/ui/designSystem/searchField/SearchField";
@@ -60,19 +60,19 @@ import { csvRow } from "@/app/api/csv/route";
 import { DibbsConceptType } from "@/app/models/entities/valuesets";
 import { CodeSystemOptions, CodeSystemOptionsMap } from "./utils";
 import { Concept } from "@/app/models/entities/concepts";
+import { loadLayoutContext } from "@/app/utils/context/LayoutProvider";
 
 /**
  * Component for Query Building Flow
  * @returns The Query Building component flow
  */
 const CodeLibrary: React.FC = () => {
-  // -------- component state -------- //
-  // --------------------------------- //
-  const ctx = useContext(DataContext);
+  const { selectedQuery, setSelectedQuery } = loadDataContext();
+  const { currentPage: layoutPage, setToastConfig } = loadLayoutContext();
 
   const [loading, setLoading] = useState<boolean>(true);
   const [mode, setMode] = useState<CustomCodeMode>(
-    (ctx?.selectedQuery?.pageMode as CustomCodeMode) || "manage",
+    (selectedQuery?.pageMode as CustomCodeMode) || "manage",
   );
   const [prevPage, setPrevPage] = useState("");
   const { data: session } = useSession();
@@ -120,7 +120,6 @@ const CodeLibrary: React.FC = () => {
   );
 
   // get the query data from the context
-  const selectedQuery = ctx?.selectedQuery;
   const queryName = selectedQuery?.queryName ?? "query";
 
   // ---------- checkbox management state --------- //
@@ -216,7 +215,7 @@ const CodeLibrary: React.FC = () => {
 
   const handleAddToQuery = async () => {
     // TODO: add toasts here to make the redirect better for users
-    if (!ctx?.selectedQuery?.queryId || !currentUser) return null;
+    if (!selectedQuery?.queryId || !currentUser) return null;
     const setsToAdd = Object.values(customCodeIds).filter(
       (vs) => vs.includeValueSet, // don't add if we've checked and then un-checked
     );
@@ -227,13 +226,13 @@ const CodeLibrary: React.FC = () => {
         ? await insertCustomValuesetsIntoQuery(
             currentUser.id,
             setsToAdd,
-            ctx.selectedQuery.queryId,
+            selectedQuery.queryId,
           )
         : { success: true };
 
     // even if we didn't insert new valuesets, we still need to shape and return the existing query
     if (result.success) {
-      const updatedQuery = await getSavedQueryById(ctx.selectedQuery.queryId);
+      const updatedQuery = await getSavedQueryById(selectedQuery.queryId);
       const medicalRecordSections =
         updatedQuery?.medicalRecordSections || EMPTY_MEDICAL_RECORD_SECTIONS;
       let constructedQuery: NestedQuery = {};
@@ -252,8 +251,8 @@ const CodeLibrary: React.FC = () => {
         });
       }
 
-      if (updatedQuery && ctx?.setSelectedQuery) {
-        ctx.setSelectedQuery(updatedQuery);
+      if (updatedQuery && setSelectedQuery) {
+        setSelectedQuery(updatedQuery);
       }
       showToastConfirmation({ body: "The query has been saved." });
       return { constructedQuery, medicalRecordSections };
@@ -312,7 +311,7 @@ const CodeLibrary: React.FC = () => {
 
   // update the current page details when switching between build steps
   useEffect(() => {
-    setPrevPage(ctx?.currentPage || "");
+    setPrevPage(layoutPage || "");
   }, [mode]);
 
   // debounce text search
@@ -346,7 +345,7 @@ const CodeLibrary: React.FC = () => {
 
   // fetch value sets on page load
   useEffect(() => {
-    ctx?.setToastConfig({
+    setToastConfig({
       position: "bottom-left",
       stacked: true,
       hideProgressBar: true,
@@ -408,12 +407,12 @@ const CodeLibrary: React.FC = () => {
 
   async function goBack() {
     const savedQuery = await handleAddToQuery();
-    ctx?.selectedQuery &&
+    selectedQuery &&
       savedQuery &&
       saveQueryAndRedirect(
         savedQuery.constructedQuery,
         savedQuery.medicalRecordSections,
-        ctx?.selectedQuery?.queryName,
+        selectedQuery?.queryName,
         "/queryBuilding",
         prevPage,
       );

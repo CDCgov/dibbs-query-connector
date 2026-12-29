@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, ReactNode, useState } from "react";
+import {
+  createContext,
+  Dispatch,
+  ReactNode,
+  SetStateAction,
+  useContext,
+  useState,
+} from "react";
 import { SessionProvider } from "next-auth/react";
 import { Session } from "next-auth";
 import { SelectedQueryDetails } from "@/app/(pages)/queryBuilding/querySelection/utils";
@@ -11,8 +18,8 @@ const REFRESH_INTERVAL_MINS = 15;
 export interface DataContextValue {
   data: unknown;
   setData: (data: unknown) => void;
-  selectedQuery?: SelectedQueryDetails;
-  setSelectedQuery?: (query: SelectedQueryDetails) => void;
+  selectedQuery: SelectedQueryDetails | undefined;
+  setSelectedQuery: Dispatch<SetStateAction<SelectedQueryDetails>>;
 }
 
 export const DataContext = createContext<DataContextValue | undefined>(
@@ -27,7 +34,7 @@ export const DataContext = createContext<DataContextValue | undefined>(
  * @param root0.session - user session retrieved on the server on first render
  * @returns - The data provider component.
  */
-export function DataProvider({
+export function DataContextProvider({
   children,
   session,
 }: {
@@ -46,7 +53,7 @@ export function DataProvider({
         data,
         setData,
         selectedQuery,
-        setSelectedQuery: (q) => setSelectedQuery(structuredClone(q)),
+        setSelectedQuery,
       }}
     >
       <SessionProvider
@@ -60,4 +67,19 @@ export function DataProvider({
   );
 }
 
-export default DataProvider;
+/**
+ * Helper function to load a QueryExectionContext, throwing if the component is improperly wrapped.
+ * @throws If function isn't properly wrapped in a QueryExectionContextProvider
+ * @returns QueryExectionContext
+ */
+export function loadDataContext() {
+  const dataContext = useContext(DataContext);
+
+  if (!dataContext) {
+    throw Error("Page needs to be used in a DataContextProvider");
+  }
+
+  return dataContext;
+}
+
+export default DataContextProvider;

@@ -5,6 +5,7 @@ import {
   Dispatch,
   ReactNode,
   SetStateAction,
+  useContext,
   useState,
 } from "react";
 import { QueryStep } from "@/constants";
@@ -41,6 +42,21 @@ export function QueryExecutionContextProvider({
       {children}
     </QueryExecutionContext.Provider>
   );
+}
+
+/**
+ * Helper function to load a QueryExectionContext, throwing if the component is improperly wrapped.
+ * @throws If function isn't properly wrapped in a QueryExectionContextProvider
+ * @returns QueryExectionContext
+ */
+export function loadQueryExectionContext() {
+  const queryContext = useContext(QueryExecutionContext);
+
+  if (!queryContext) {
+    throw Error("Page needs to be used in a QueryExecutionContextProvider");
+  }
+
+  return queryContext;
 }
 
 export default QueryExecutionContextProvider;
