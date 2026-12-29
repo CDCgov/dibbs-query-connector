@@ -1,4 +1,4 @@
-import { Mode } from "@/constants";
+import { QueryStep } from "@/constants";
 import {
   StepIndicator as TrussStepIndicator,
   StepIndicatorStep,
@@ -9,13 +9,13 @@ import classNames from "classnames";
 
 type StepIndicatorProps = {
   headingLevel: HeadingLevel;
-  curStep: Mode;
+  curStep: QueryStep;
   className?: string;
 };
 type StepStatus = "current" | "complete" | "incomplete";
 
 // Steps in the step indicator
-export const CUSTOMIZE_QUERY_STEPS: { [mode in Mode]: string } = {
+export const CUSTOMIZE_QUERY_STEPS: { [mode in QueryStep]: string } = {
   search: "Enter patient info",
   "patient-results": "Select patient",
   "select-query": "Select query",
@@ -23,16 +23,17 @@ export const CUSTOMIZE_QUERY_STEPS: { [mode in Mode]: string } = {
 };
 
 // Steps in the header level title
-export const PAGE_TITLES: { [mode in Mode]: { title: string; step: number } } =
-  {
-    search: { step: 1, title: "Enter patient information" },
-    "patient-results": { step: 2, title: "Select a patient" },
-    "select-query": { step: 3, title: "Select a query" },
-    results: { step: 4, title: "Patient Record" },
-  };
+export const PAGE_TITLES: {
+  [mode in QueryStep]: { title: string; step: number };
+} = {
+  search: { step: 1, title: "Enter patient information" },
+  "patient-results": { step: 2, title: "Select a patient" },
+  "select-query": { step: 3, title: "Select a query" },
+  results: { step: 4, title: "Patient Record" },
+};
 
 // Steps in the return to previous page
-export const RETURN_LABEL: { [mode in Mode]: string } = {
+export const RETURN_LABEL: { [mode in QueryStep]: string } = {
   "patient-results": "Return to Enter patient info",
   "select-query": "Return to Select patient",
   results: "Return to Select query",

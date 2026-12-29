@@ -43,4 +43,4 @@ export const CodeSystemOptionsMap: Record<string, string> = {
   "cap ecc": "http://cap.org/eCC",
 };
 
-export type CustomCodeMode = "manage" | "select" | "create" | "edit";
+export type CustomCodeStep = "manage" | "select" | "create" | "edit";

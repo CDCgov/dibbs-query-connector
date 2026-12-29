@@ -1,4 +1,4 @@
-import { Mode, PageType } from "@/constants";
+import { QueryStep, PageType } from "@/constants";
 import { Alert, AlertText } from "@trussworks/react-uswds";
 
 export const CONTACT_US_DISCLAIMER_TEXT =
@@ -32,7 +32,7 @@ type SiteAlertProps = {
   page?: PageType | string | null;
 };
 
-const PageModeToSiteAlertMap: { [page in Mode]?: React.ReactNode } = {
+const PageModeToSiteAlertMap: { [page in QueryStep]?: React.ReactNode } = {
   search: piiDisclaimer,
   "patient-results": piiDisclaimer,
   "select-query": piiDisclaimer,
@@ -47,7 +47,7 @@ const PageModeToSiteAlertMap: { [page in Mode]?: React.ReactNode } = {
  * semantic context
  */
 const SiteAlert: React.FC<SiteAlertProps> = ({ page }) => {
-  const mappedAlert = PageModeToSiteAlertMap[page as Mode];
+  const mappedAlert = PageModeToSiteAlertMap[page as QueryStep];
 
   return (
     <Alert type="info" slim className="custom-alert">

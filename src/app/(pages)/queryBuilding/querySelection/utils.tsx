@@ -1,8 +1,7 @@
 import { ModalRef } from "@/app/ui/designSystem/modal/Modal";
 import { DeleteModal } from "@/app/ui/designSystem/modal/deleteModal";
-import { JSX, RefObject } from "react";
+import { Dispatch, JSX, RefObject, SetStateAction } from "react";
 import { showToastConfirmation } from "@/app/ui/designSystem/toast/Toast";
-import { DataContextValue } from "@/app/utils/DataProvider";
 import { deleteQueryById } from "@/app/backend/query-building/service";
 import { CustomUserQuery } from "@/app/models/entities/query";
 
@@ -12,16 +11,14 @@ import { CustomUserQuery } from "@/app/models/entities/query";
  * @param queryId - The ID of the query to delete.
  * @param queries - The current list of user queries.
  * @param setQueries - Function to update the state of queries.
- * @param context - The data context used to update shared state.
+ * @param setData - Function to update data context used in shared state.
  */
 export const handleDelete = async (
   queryName: string | undefined,
   queryId: string | undefined,
   queries: CustomUserQuery[],
-  setQueries: React.Dispatch<
-    React.SetStateAction<CustomUserQuery[] | undefined>
-  >,
-  context: DataContextValue | undefined,
+  setQueries: Dispatch<SetStateAction<CustomUserQuery[] | undefined>>,
+  setData: Dispatch<SetStateAction<unknown>>,
 ) => {
   if (queryId) {
     const result = await deleteQueryById(queryId);
@@ -36,8 +33,8 @@ export const handleDelete = async (
       );
       setQueries(updatedQueries);
 
-      if (context?.setData) {
-        context.setData(updatedQueries);
+      if (setData) {
+        setData(updatedQueries);
       }
     } else {
       showToastConfirmation({
@@ -67,7 +64,7 @@ export const handleDelete = async (
 export const confirmDelete = (
   queryName: string,
   queryId: string,
-  setSelectedQuery: React.Dispatch<React.SetStateAction<SelectedQueryDetails>>,
+  setSelectedQuery: Dispatch<SetStateAction<SelectedQueryDetails>>,
   modalRef: RefObject<ModalRef | null>,
 ) => {
   setSelectedQuery({ queryName, queryId });
@@ -103,6 +100,7 @@ export const handleCopy = (queryName: string, queryId: string) => {
  * @param setQueries - Function to update the state of queries.
  * @param context - The data context used to update shared state.
  * @param setSelectedQuery - Function to update the currently selected query to
+ * @param setData - Function to update data in shared context
  * @returns The JSX element for the modal.
  */
 export const renderModal = (
@@ -112,17 +110,13 @@ export const renderModal = (
     queryName: string | undefined,
     queryId: string | undefined,
     queries: CustomUserQuery[],
-    setQueries: React.Dispatch<
-      React.SetStateAction<CustomUserQuery[] | undefined>
-    >,
-    context: DataContextValue | undefined,
+    setQueries: Dispatch<SetStateAction<CustomUserQuery[] | undefined>>,
+    setData: Dispatch<SetStateAction<unknown>>,
   ) => void,
   queries: CustomUserQuery[],
-  setQueries: React.Dispatch<
-    React.SetStateAction<CustomUserQuery[] | undefined>
-  >,
-  context: DataContextValue,
-  setSelectedQuery: React.Dispatch<React.SetStateAction<SelectedQueryDetails>>,
+  setQueries: Dispatch<SetStateAction<CustomUserQuery[] | undefined>>,
+  setSelectedQuery: Dispatch<SetStateAction<SelectedQueryDetails>>,
+  setData: Dispatch<SetStateAction<unknown>>,
 ): JSX.Element => {
   // here to fix static build errors when we're not in a browser context
   // if (typeof window === "undefined") {
@@ -143,7 +137,7 @@ export const renderModal = (
             selectedQuery.queryId,
             queries,
             setQueries,
-            context,
+            setData,
           );
           setSelectedQuery({ queryName: undefined, queryId: undefined });
         }

@@ -2,8 +2,6 @@
 
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useContext } from "react";
-import { DataContext } from "@/app/utils/DataProvider";
 import { showToastConfirmation } from "@/app/ui/designSystem/toast/Toast";
 import {
   saveCustomQuery,
@@ -13,6 +11,7 @@ import {
   MedicalRecordSections,
   NestedQuery,
 } from "@/app/(pages)/queryBuilding/utils";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 
 /**
  * Hook to save a custom query and redirect to a specified page.
@@ -21,7 +20,8 @@ import {
 export function useSaveQueryAndRedirect() {
   const { data: session } = useSession();
   const router = useRouter();
-  const context = useContext(DataContext);
+
+  const { selectedQuery, setSelectedQuery, setData } = loadDataContext();
 
   return async function saveQueryAndRedirect(
     constructedQuery: NestedQuery,
@@ -31,8 +31,8 @@ export function useSaveQueryAndRedirect() {
     pageMode?: string,
   ) {
     const username = session?.user?.username;
-    const queryName = newQueryName || context?.selectedQuery?.queryName;
-    const existingQueryId = context?.selectedQuery?.queryId;
+    const queryName = newQueryName || selectedQuery?.queryName;
+    const existingQueryId = selectedQuery?.queryId;
 
     if (!username || !queryName) {
       console.error("Missing username or queryName.");
@@ -52,14 +52,14 @@ export function useSaveQueryAndRedirect() {
         throw new Error("Failed to save query.");
       }
 
-      context?.setSelectedQuery?.({
+      setSelectedQuery({
         queryId: results[0].id,
         queryName,
         pageMode,
       });
 
       const queries = await getCustomQueries();
-      context?.setData?.(queries);
+      setData(queries);
 
       router.push(redirectPath);
     } catch {

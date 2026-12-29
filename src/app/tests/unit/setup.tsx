@@ -1,9 +1,21 @@
 import { useState } from "react";
-import { DataContext, DataContextValue } from "../../utils/DataProvider";
+import {
+  DataContext,
+  DataContextValue,
+} from "../../utils/context/DataProvider";
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SelectedQueryDetails } from "@/app/(pages)/queryBuilding/querySelection/utils";
 import { EMPTY_QUERY_SELECTION } from "@/app/(pages)/queryBuilding/utils";
+import LayoutContextProvider from "@/app/utils/context/LayoutProvider";
+import { returnPredefinedSessionObject } from "@/app/utils/auth";
+import { suppressConsoleLogs } from "@/app/tests/integration/fixtures";
+
+// Silences console output in every test file that imports this module. Runs
+// before each test, not once per file, because some tests restore all mocks.
+beforeEach(() => {
+  suppressConsoleLogs();
+});
 
 // setup function
 export function renderWithUser(children: React.ReactElement) {
@@ -30,10 +42,6 @@ export const RootProviderMock: React.FC<RootProviderMockProps> = ({
   children,
   data,
   setData,
-  currentPage,
-  setCurrentPage,
-  toastConfig,
-  setToastConfig,
   runtimeConfig,
   initialQuery,
 }) => {
@@ -44,18 +52,19 @@ export const RootProviderMock: React.FC<RootProviderMockProps> = ({
   const mockContextValue: DataContextValue = {
     data: data,
     setData: setData || jest.fn(),
-    currentPage: currentPage,
-    setCurrentPage: setCurrentPage || jest.fn(),
-    toastConfig: toastConfig || {},
-    setToastConfig: setToastConfig || jest.fn(),
-    runtimeConfig: runtimeConfig || { AUTH_DISABLED: "true" },
     selectedQuery,
     setSelectedQuery,
   };
 
+  const mockSession = returnPredefinedSessionObject();
   return (
     <DataContext.Provider value={mockContextValue}>
-      {children}
+      <LayoutContextProvider
+        runtimeConfig={runtimeConfig ?? { AUTH_DISABLED: "true" }}
+        session={mockSession}
+      >
+        {children}
+      </LayoutContextProvider>
     </DataContext.Provider>
   );
 };

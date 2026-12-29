@@ -600,7 +600,7 @@ describe("save + navigation behavior", () => {
       render(
         <BuildFromTemplates buildStep="condition" setBuildStep={jest.fn()} />,
       ),
-    ).toThrow(/must be used within a DataProvider/);
+    ).toThrow(/Page needs to be used in a DataContextProvider/);
     spy.mockRestore();
   });
 

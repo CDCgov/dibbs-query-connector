@@ -20,7 +20,7 @@ describe("PatientSearchResults", () => {
       <PatientSearchResults
         patients={[]}
         goBack={() => {}}
-        setMode={() => {}}
+        setQueryStep={() => {}}
         setPatientForQueryResponse={() => {}}
         uncertainMatchError={false}
         loading={true}

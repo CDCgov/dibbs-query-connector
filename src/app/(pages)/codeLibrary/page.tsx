@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import classNames from "classnames";
 import {
   Alert,
@@ -10,13 +10,13 @@ import {
   Select,
 } from "@trussworks/react-uswds";
 import styles from "./codeLibrary.module.scss";
-import { DataContext } from "@/app/utils/DataProvider";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 import WithAuth from "@/app/ui/components/withAuth/WithAuth";
 import Backlink from "@/app/ui/designSystem/backLink/Backlink";
 import SearchField from "@/app/ui/designSystem/searchField/SearchField";
 import Table from "@/app/ui/designSystem/table/Table";
 import { DibbsValueSet } from "@/app/models/entities/valuesets";
-import { CustomCodeMode, emptyFilterSearch, emptyValueSet } from "./utils";
+import { CustomCodeStep, emptyFilterSearch, emptyValueSet } from "./utils";
 import {
   ConditionsMap,
   EMPTY_MEDICAL_RECORD_SECTIONS,
@@ -60,19 +60,19 @@ import { csvRow } from "@/app/api/csv/route";
 import { DibbsConceptType } from "@/app/models/entities/valuesets";
 import { CodeSystemOptions, CodeSystemOptionsMap } from "./utils";
 import { Concept } from "@/app/models/entities/concepts";
+import { loadLayoutContext } from "@/app/utils/context/LayoutProvider";
 
 /**
  * Component for Query Building Flow
  * @returns The Query Building component flow
  */
 const CodeLibrary: React.FC = () => {
-  // -------- component state -------- //
-  // --------------------------------- //
-  const ctx = useContext(DataContext);
+  const { selectedQuery, setSelectedQuery } = loadDataContext();
+  const { currentPage: layoutPage, setToastConfig } = loadLayoutContext();
 
   const [loading, setLoading] = useState<boolean>(true);
-  const [mode, setMode] = useState<CustomCodeMode>(
-    (ctx?.selectedQuery?.pageMode as CustomCodeMode) || "manage",
+  const [customCodeStep, setCustomCodeStep] = useState<CustomCodeStep>(
+    (selectedQuery?.pageMode as CustomCodeStep) || "manage",
   );
   const [prevPage, setPrevPage] = useState("");
   const { data: session } = useSession();
@@ -120,7 +120,6 @@ const CodeLibrary: React.FC = () => {
   );
 
   // get the query data from the context
-  const selectedQuery = ctx?.selectedQuery;
   const queryName = selectedQuery?.queryName ?? "query";
 
   // ---------- checkbox management state --------- //
@@ -216,7 +215,7 @@ const CodeLibrary: React.FC = () => {
 
   const handleAddToQuery = async () => {
     // TODO: add toasts here to make the redirect better for users
-    if (!ctx?.selectedQuery?.queryId || !currentUser) return null;
+    if (!selectedQuery?.queryId || !currentUser) return null;
     const setsToAdd = Object.values(customCodeIds).filter(
       (vs) => vs.includeValueSet, // don't add if we've checked and then un-checked
     );
@@ -227,13 +226,13 @@ const CodeLibrary: React.FC = () => {
         ? await insertCustomValuesetsIntoQuery(
             currentUser.id,
             setsToAdd,
-            ctx.selectedQuery.queryId,
+            selectedQuery.queryId,
           )
         : { success: true };
 
     // even if we didn't insert new valuesets, we still need to shape and return the existing query
     if (result.success) {
-      const updatedQuery = await getSavedQueryById(ctx.selectedQuery.queryId);
+      const updatedQuery = await getSavedQueryById(selectedQuery.queryId);
       const medicalRecordSections =
         updatedQuery?.medicalRecordSections || EMPTY_MEDICAL_RECORD_SECTIONS;
       let constructedQuery: NestedQuery = {};
@@ -252,8 +251,8 @@ const CodeLibrary: React.FC = () => {
         });
       }
 
-      if (updatedQuery && ctx?.setSelectedQuery) {
-        ctx.setSelectedQuery(updatedQuery);
+      if (updatedQuery && setSelectedQuery) {
+        setSelectedQuery(updatedQuery);
       }
       showToastConfirmation({ body: "The query has been saved." });
       return { constructedQuery, medicalRecordSections };
@@ -298,12 +297,12 @@ const CodeLibrary: React.FC = () => {
     }
   }, [buildFilterParams]);
 
-  async function handleChangeMode(newMode: CustomCodeMode) {
-    if (newMode == "manage" || newMode == "select") {
+  async function handleCustomCodeStepChange(newStep: CustomCodeStep) {
+    if (newStep == "manage" || newStep == "select") {
       await fetchPage();
-      setMode(newMode);
+      setCustomCodeStep(newStep);
     } else {
-      setMode(newMode);
+      setCustomCodeStep(newStep);
     }
   }
 
@@ -312,8 +311,8 @@ const CodeLibrary: React.FC = () => {
 
   // update the current page details when switching between build steps
   useEffect(() => {
-    setPrevPage(ctx?.currentPage || "");
-  }, [mode]);
+    setPrevPage(layoutPage || "");
+  }, [customCodeStep]);
 
   // debounce text search
   useEffect(() => {
@@ -346,7 +345,7 @@ const CodeLibrary: React.FC = () => {
 
   // fetch value sets on page load
   useEffect(() => {
-    ctx?.setToastConfig({
+    setToastConfig({
       position: "bottom-left",
       stacked: true,
       hideProgressBar: true,
@@ -408,12 +407,12 @@ const CodeLibrary: React.FC = () => {
 
   async function goBack() {
     const savedQuery = await handleAddToQuery();
-    ctx?.selectedQuery &&
+    selectedQuery &&
       savedQuery &&
       saveQueryAndRedirect(
         savedQuery.constructedQuery,
         savedQuery.medicalRecordSections,
-        ctx?.selectedQuery?.queryName,
+        selectedQuery?.queryName,
         "/queryBuilding",
         prevPage,
       );
@@ -495,7 +494,7 @@ const CodeLibrary: React.FC = () => {
           onClick={() => setActiveValueSet(vs)}
         >
           <td>
-            {mode === "select" && (
+            {customCodeStep === "select" && (
               <Checkbox
                 id={`valueset-checkbox-${vs.valueSetId}`}
                 checked={allChecked}
@@ -840,7 +839,7 @@ const CodeLibrary: React.FC = () => {
       ...emptyFilterSearch,
       creators: me ? { [me]: [me] } : {},
     });
-    setMode("manage");
+    setCustomCodeStep("manage");
   }
 
   async function handleCsvFile(file: File) {
@@ -860,12 +859,12 @@ const CodeLibrary: React.FC = () => {
   // -------------------------------- //
   return (
     <WithAuth>
-      {(mode == "manage" || mode == "select") && (
+      {(customCodeStep == "manage" || customCodeStep == "select") && (
         <div
           className={classNames("main-container__wide", styles.mainContainer)}
         >
           <div className={styles.header}>
-            {mode !== "manage" && (
+            {customCodeStep !== "manage" && (
               <Backlink
                 onClick={goBack}
                 label={`Back to ${
@@ -874,11 +873,11 @@ const CodeLibrary: React.FC = () => {
               />
             )}
             <h1 className={styles.header__title}>
-              {mode == "manage"
+              {customCodeStep == "manage"
                 ? "Manage codes"
                 : `Select codes for "${queryName}"`}
             </h1>
-            {mode == "select" && (
+            {customCodeStep == "select" && (
               <div className={styles.header__subtitle}>
                 Check the box to add the value set or code to the query.
               </div>
@@ -954,7 +953,7 @@ const CodeLibrary: React.FC = () => {
                 )}
               </div>
             </div>
-            {mode == "manage" && (
+            {customCodeStep == "manage" && (
               <div>
                 <input
                   ref={csvInputRef}
@@ -983,7 +982,7 @@ const CodeLibrary: React.FC = () => {
                 <Button
                   type="button"
                   className={styles.button}
-                  onClick={() => handleChangeMode("create")}
+                  onClick={() => handleCustomCodeStepChange("create")}
                 >
                   Add value set
                 </Button>
@@ -1010,7 +1009,7 @@ const CodeLibrary: React.FC = () => {
                 )}
               </div>
             )}
-            {mode == "select" && (
+            {customCodeStep == "select" && (
               <>
                 <p>
                   <em>Don't see your code listed? </em>
@@ -1019,7 +1018,7 @@ const CodeLibrary: React.FC = () => {
                     unstyled
                     className={styles.manageCodesLink}
                     onClick={() => {
-                      handleChangeMode("manage");
+                      handleCustomCodeStepChange("manage");
                     }}
                   >
                     Manage codes
@@ -1075,7 +1074,7 @@ const CodeLibrary: React.FC = () => {
                       styles.valueSetTable__tableBody,
                     )}
                     data-testid={
-                      mode === "manage"
+                      customCodeStep === "manage"
                         ? "table-valuesets-manage"
                         : "table-valuesets-select"
                     }
@@ -1122,7 +1121,7 @@ const CodeLibrary: React.FC = () => {
                         styles.conceptsTable__header,
                       )}
                     >
-                      {mode == "manage" && (
+                      {customCodeStep == "manage" && (
                         <>
                           {!activeValueSet.userCreated ? (
                             <tr className={styles.lockedForEdits}>
@@ -1145,7 +1144,9 @@ const CodeLibrary: React.FC = () => {
                                 <Button
                                   type="button"
                                   secondary
-                                  onClick={() => handleChangeMode("edit")}
+                                  onClick={() =>
+                                    handleCustomCodeStepChange("edit")
+                                  }
                                 >
                                   {activeValueSetConcepts.length <= 0
                                     ? "Add codes"
@@ -1165,7 +1166,7 @@ const CodeLibrary: React.FC = () => {
                           )}
                         </>
                       )}
-                      {mode == "select" && (
+                      {customCodeStep == "select" && (
                         <tr
                           className={styles.valueSetTable__header_sectionHeader}
                         >
@@ -1198,7 +1199,7 @@ const CodeLibrary: React.FC = () => {
                       )}
                       data-testid="table-codes"
                     >
-                      {mode == "manage" &&
+                      {customCodeStep == "manage" &&
                         !conceptsLoading &&
                         activeValueSetConcepts.map((concept) => (
                           <tr
@@ -1226,7 +1227,7 @@ const CodeLibrary: React.FC = () => {
                             </td>
                           </tr>
                         ))}
-                      {mode == "select" &&
+                      {customCodeStep == "select" &&
                         !conceptsLoading &&
                         activeValueSetConcepts.map((concept) => {
                           const checked = !!customCodeIds[
@@ -1322,10 +1323,10 @@ const CodeLibrary: React.FC = () => {
           </div>
         </div>
       )}
-      {(mode == "create" || mode == "edit") && (
+      {(customCodeStep == "create" || customCodeStep == "edit") && (
         <CustomValueSetForm
-          mode={mode}
-          setMode={handleChangeMode}
+          customCodeStep={customCodeStep}
+          setCustomCodeStep={handleCustomCodeStepChange}
           activeValueSet={
             activeValueSet?.userCreated
               ? { ...activeValueSet, concepts: activeValueSetConcepts }

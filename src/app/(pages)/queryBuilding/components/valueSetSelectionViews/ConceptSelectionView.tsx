@@ -1,12 +1,5 @@
 "use client";
-import {
-  Dispatch,
-  JSX,
-  SetStateAction,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { Dispatch, JSX, SetStateAction, useEffect, useState } from "react";
 import styles from "../../buildFromTemplates/conditionTemplateSelection.module.scss";
 import { HeadingLevel } from "@trussworks/react-uswds";
 import ConceptTypeAccordionBody from "../ConceptTypeAccordionBody";
@@ -19,8 +12,8 @@ import {
   DibbsValueSet,
 } from "@/app/models/entities/valuesets";
 import { getQueryTimeboxRanges } from "@/app/backend/query-timefiltering";
-import { DataContext } from "@/app/utils/DataProvider";
 import { DateRangeInfo } from "@/app/ui/designSystem/timeboxing/DateRangePicker";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 
 type ConceptSelectionViewProps = {
   vsTypeLevelOptions: ConceptTypeToDibbsVsMap;
@@ -63,9 +56,8 @@ export const ConceptSelectionView: React.FC<ConceptSelectionViewProps> = ({
       [conceptType in DibbsConceptType]: DateRangeInfo | undefined;
     }>
   >({});
-
-  const queryContext = useContext(DataContext);
-  const queryId = queryContext?.selectedQuery?.queryId;
+  const { selectedQuery } = loadDataContext();
+  const queryId = selectedQuery?.queryId;
 
   useEffect(() => {
     async function fetchInitialRanges() {

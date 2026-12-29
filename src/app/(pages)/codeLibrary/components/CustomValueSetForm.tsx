@@ -24,14 +24,14 @@ import {
   formatCodeSystemPrefix,
   formatStringToSentenceCase,
 } from "@/app/utils/format-service";
-import { CodeSystemOptions, CustomCodeMode, emptyValueSet } from "../utils";
+import { CodeSystemOptions, CustomCodeStep, emptyValueSet } from "../utils";
 import Skeleton from "react-loading-skeleton";
 import { showToastConfirmation } from "@/app/ui/designSystem/toast/Toast";
 import { groupConditionConceptsIntoValueSets } from "@/app/utils/valueSetTranslation";
 
 type CustomValueSetFormProps = {
-  mode: CustomCodeMode;
-  setMode: (mode: CustomCodeMode) => void;
+  customCodeStep: CustomCodeStep;
+  setCustomCodeStep: (customCodeStep: CustomCodeStep) => void;
   activeValueSet: DibbsValueSet;
 };
 
@@ -45,14 +45,15 @@ const newEmptyCodesMap = (): CustomCodeMap => ({
 
 /**
  * @param root0 props
- * @param root0.mode - controls whether to render the form for Adding a new VS or Editing an existing one
- * @param root0.setMode - state function to set the mode prop
+ * @param root0.customCodeStep - controls whether to render the form for Adding a new VS or Editing an existing one
+ * @param root0.setCustomCodeStep
+  - state function to set the mode prop
  * @param root0.activeValueSet - if present, the value set to edit. Empty if creating a new value set
  * @returns  the CustomValueSetForm component
  */
 const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
-  mode,
-  setMode,
+  customCodeStep,
+  setCustomCodeStep,
   activeValueSet,
 }) => {
   const [loading, setLoading] = useState<boolean>(true);
@@ -63,7 +64,7 @@ const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
   const [currentUser, setCurrentUser] = useState<User>();
 
   const [customValueSet, setCustomValueSet] = useState<DibbsValueSet>(
-    mode == "create" ? emptyValueSet : activeValueSet,
+    customCodeStep == "create" ? emptyValueSet : activeValueSet,
   );
   const [codesMap, setCodesMap] = useState<CustomCodeMap>(newEmptyCodesMap());
 
@@ -73,7 +74,7 @@ const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
     system: false,
   });
 
-  const prevModeRef = useRef<CustomCodeMode>(mode);
+  const prevModeRef = useRef<CustomCodeStep>(customCodeStep);
   const backBtnRef = useRef<HTMLAnchorElement>(null);
 
   function goBack() {
@@ -84,7 +85,7 @@ const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
     setLoading(true);
     setCodesMap(newEmptyCodesMap());
 
-    return setMode("manage");
+    return setCustomCodeStep("manage");
   }
 
   function validateForm(valueSet: DibbsValueSet) {
@@ -126,8 +127,8 @@ const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
     // if we're switching right from create mode to edit mode,
     // no need to load in customValueSet data, since we've already got
     // it in state
-    if (prevModeRef.current == "create" && mode == "edit") {
-      prevModeRef.current = mode;
+    if (prevModeRef.current == "create" && customCodeStep == "edit") {
+      prevModeRef.current = customCodeStep;
       return;
     }
 
@@ -142,7 +143,7 @@ const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
     }
 
     setLoading(false);
-  }, [mode]);
+  }, [customCodeStep]);
 
   async function handleAddCodeFocus() {
     const indexPosition = Object.values(codesMap).length - 1;
@@ -358,7 +359,7 @@ const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
 
         showToastConfirmation({
           body: `Value set "${newCustomValueSet.valueSetName}" successfully ${
-            mode == "create" ? "added" : "updated"
+            customCodeStep == "create" ? "added" : "updated"
           }`,
         });
       }
@@ -374,8 +375,8 @@ const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
       // don't stay in "create" mode, or we'll make duplicate
       // valuesets with each edit; should either stay on page
       // in edit mode or go back to manage view mode
-      if (mode == "create" && isValid) {
-        setMode("edit");
+      if (customCodeStep == "create" && isValid) {
+        setCustomCodeStep("edit");
       }
       backBtnRef.current?.focus();
     }
@@ -394,7 +395,7 @@ const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
         <form>
           <div className={styles.header}>
             <h1 className={styles.title}>
-              {mode == "create" ? "New value set" : "Edit value set"}
+              {customCodeStep == "create" ? "New value set" : "Edit value set"}
             </h1>
             <Button
               disabled={!!saving}
@@ -404,7 +405,7 @@ const CustomValueSetForm: React.FC<CustomValueSetFormProps> = ({
                 saveValueSet();
               }}
             >
-              {mode == "create" ? "Save value set" : "Save changes"}
+              {customCodeStep == "create" ? "Save value set" : "Save changes"}
             </Button>
           </div>
           <div className={classNames(styles.formSection, styles.vsDescription)}>
