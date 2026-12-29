@@ -2,11 +2,11 @@
   "manifestVersion": 1,
   "name": "vsac",
   "files": {
-    "vsac-fhir_2.26.18_ersd_3.2.0": {
-      "version": "2.26.18",
-      "releaseDate": "2026-11-03T20:43:20-05:00",
-      "hash": "2503f320a5012e1ff17fea2dcbbb33c83a5380dd66e68e9fcd52fa4b5d7d4ca4",
-      "fetchedAtUtc": "2026-11-17T15:45:29.825Z",
+    "vsac-fhir_2.26.21_ersd_3.2.0": {
+      "version": "2.26.21",
+      "releaseDate": "2026-12-11T22:45:40-05:00",
+      "hash": "4c1799226aaa7c781c31b91ac8021580d77be9bd68db1d572a9cb29a65c70a6b",
+      "fetchedAtUtc": "2026-12-17T16:43:32.612Z",
       "resourceCount": 1577
     }
   }
