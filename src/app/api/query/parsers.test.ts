@@ -71,6 +71,17 @@ describe("parsePhoneNumbers", () => {
     expect(parsePhoneNumbers(patient)).toEqual(["111", "222"]);
   });
 
+  it("skips emails and URLs that have a home/work/mobile use", () => {
+    const patient = makePatient({
+      telecom: [
+        { system: "phone", use: "home", value: "111" },
+        { system: "email", use: "home", value: "skip@example.com" },
+        { system: "url", use: "work", value: "https://example.com" },
+      ],
+    });
+    expect(parsePhoneNumbers(patient)).toEqual(["111"]);
+  });
+
   it("returns undefined when the patient has no telecom", () => {
     expect(parsePhoneNumbers(makePatient())).toBeUndefined();
   });

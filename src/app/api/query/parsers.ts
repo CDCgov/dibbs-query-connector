@@ -158,7 +158,8 @@ export function parseMRNs(
 /**
  * Helper function that extracts all applicable phone numbers from a patient resource
  * and returns them as a list of strings, without changing the input formatting
- * of the phone numbers.
+ * of the phone numbers. Emails and URLs are skipped even when they carry a
+ * home/work/mobile use.
  * @param patient A FHIR Patient resource.
  * @returns A list of phone numbers, or undefined if the patient has no telecom.
  */
@@ -169,7 +170,9 @@ export function parsePhoneNumbers(
     const phoneNumbers = patient.telecom.filter(
       (contactPoint) =>
         contactPoint.system === "phone" ||
-        ["home", "work", "mobile"].includes(contactPoint.use || ""),
+        (contactPoint.system !== "email" &&
+          contactPoint.system !== "url" &&
+          ["home", "work", "mobile"].includes(contactPoint.use || "")),
     );
     return phoneNumbers.map((contactPoint) => contactPoint.value);
   }
