@@ -15,7 +15,7 @@ import {
   genderOptions,
   raceOptions,
   ethnicityOptions,
-  Mode,
+  QueryStep,
   hyperUnluckyPatient,
   AddressData,
   PatientSearchFormValues,
@@ -44,7 +44,7 @@ interface SearchFormProps {
   setPatientDiscoveryQueryResponse: (
     patientDiscoveryResponse: PatientDiscoveryResponse,
   ) => void;
-  setMode: (mode: Mode) => void;
+  setQueryStep: (mode: QueryStep) => void;
   setLoading: (loading: boolean) => void;
   fhirServers: string[];
   selectedFhirServer: string;
@@ -56,7 +56,7 @@ interface SearchFormProps {
 
 const SearchForm: React.FC<SearchFormProps> = function SearchForm({
   setPatientDiscoveryQueryResponse,
-  setMode,
+  setQueryStep,
   setLoading,
   fhirServers,
   selectedFhirServer: fhirServer,
@@ -302,7 +302,7 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
 
     const patientDiscoveryRequest = getPatientDiscoveryRequest();
     try {
-      setMode("patient-results");
+      setQueryStep("patient-results");
 
       const queryResponse = await patientDiscoveryQuery(
         patientDiscoveryRequest,
@@ -325,12 +325,12 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
 
       setPatientDiscoveryQueryResponse(queryResponse);
       setUncertainMatchError(false);
-      setMode("patient-results");
+      setQueryStep("patient-results");
     } catch (err) {
       console.error("Unknown failure during patient discovery", err);
       setPatientDiscoveryQueryResponse([]);
       setUncertainMatchError(false);
-      setMode("patient-results");
+      setQueryStep("patient-results");
     } finally {
       setLoading(false);
     }

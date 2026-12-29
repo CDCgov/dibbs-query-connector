@@ -3,14 +3,7 @@
 import Backlink from "@/app/ui/designSystem/backLink/Backlink";
 import styles from "./conditionTemplateSelection.module.scss";
 import { Label, TextInput, Button, Icon } from "@trussworks/react-uswds";
-import {
-  Dispatch,
-  SetStateAction,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { Dispatch, SetStateAction, useEffect, useRef, useState } from "react";
 import {
   ConditionIdToValueSetArrayMap,
   NestedQuery,
@@ -31,7 +24,6 @@ import {
   groupValueSetsByConceptType,
 } from "@/app/utils/valueSetTranslation";
 import { showToastConfirmation } from "@/app/ui/designSystem/toast/Toast";
-import { DataContext } from "@/app/utils/DataProvider";
 import {
   DibbsConceptType,
   DibbsValueSet,
@@ -46,6 +38,7 @@ import {
 import { useSession } from "next-auth/react";
 import { ModalRef } from "@/app/ui/designSystem/modal/Modal";
 import WarningModal from "@/app/ui/designSystem/modal/warningModal";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 
 export type FormError = {
   queryName: boolean;
@@ -71,16 +64,7 @@ const BuildFromTemplates: React.FC<BuildFromTemplatesProps> = ({
   buildStep,
   setBuildStep,
 }) => {
-  const queryContext = useContext(DataContext);
-  if (
-    !queryContext ||
-    !queryContext.selectedQuery ||
-    !queryContext.setSelectedQuery
-  ) {
-    throw new Error("BuildFromTemplates must be used within a DataProvider");
-  }
-  const selectedQuery = queryContext.selectedQuery;
-  const setSelectedQuery = queryContext.setSelectedQuery;
+  const { selectedQuery, setSelectedQuery, setData } = loadDataContext();
 
   const { data: session } = useSession();
   const focusRef = useRef<HTMLInputElement | null>(null);
@@ -88,7 +72,7 @@ const BuildFromTemplates: React.FC<BuildFromTemplatesProps> = ({
   const [errorMessage, setErrorMessage] = useState<boolean>(false);
 
   const [queryName, setQueryName] = useState<string | undefined>(
-    structuredClone(selectedQuery.queryName),
+    selectedQuery ? structuredClone(selectedQuery.queryName) : undefined,
   );
   const [categoryToConditionMap, setCategoryToConditionMap] =
     useState<CategoryToConditionArrayMap>();
@@ -209,7 +193,7 @@ const BuildFromTemplates: React.FC<BuildFromTemplatesProps> = ({
     return () => {
       isSubscribed = false;
     };
-  }, [selectedQuery.queryId]);
+  }, [selectedQuery?.queryId]);
 
   async function handleCreateQueryClick(
     event: React.MouseEvent<HTMLButtonElement>,
@@ -301,8 +285,6 @@ const BuildFromTemplates: React.FC<BuildFromTemplatesProps> = ({
       });
     };
 
-  const queriesContext = useContext(DataContext);
-
   async function handleSaveQuery() {
     if (constructedQuery && queryName && session) {
       const userName = session?.user?.username as string;
@@ -312,7 +294,7 @@ const BuildFromTemplates: React.FC<BuildFromTemplatesProps> = ({
           medicalRecordSections,
           queryName,
           userName,
-          selectedQuery.queryId,
+          selectedQuery?.queryId,
         );
 
         if (results === undefined) {
@@ -332,7 +314,7 @@ const BuildFromTemplates: React.FC<BuildFromTemplatesProps> = ({
         );
 
         const queries = await getCustomQueries();
-        queriesContext?.setData(queries);
+        setData(queries);
         const statusMessage =
           results[0].operation === "INSERT" ? "created" : "updated";
 

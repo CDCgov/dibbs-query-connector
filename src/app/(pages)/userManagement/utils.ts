@@ -1,9 +1,8 @@
 import { useSession } from "next-auth/react";
-import { useContext } from "react";
-import { DataContext } from "@/app/utils/DataProvider";
 import { isAuthDisabledClientCheck } from "@/app/utils/client-auth";
 import { User, UserRole } from "@/app/models/entities/users";
 import { CustomUserQuery } from "@/app/models/entities/query";
+import { loadLayoutContext } from "@/app/utils/context/LayoutProvider";
 
 /**
  * Function that retrieves the role value from the current session object
@@ -11,8 +10,8 @@ import { CustomUserQuery } from "@/app/models/entities/query";
  */
 export function getRole(): UserRole {
   const { data: session } = useSession();
-  const ctx = useContext(DataContext);
-  const isAuthDisabled = isAuthDisabledClientCheck(ctx?.runtimeConfig);
+  const { runtimeConfig } = loadLayoutContext();
+  const isAuthDisabled = isAuthDisabledClientCheck(runtimeConfig);
 
   return isAuthDisabled
     ? UserRole.SUPER_ADMIN

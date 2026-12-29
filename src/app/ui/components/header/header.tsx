@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button, Icon } from "@trussworks/react-uswds";
 import styles from "./header.module.scss";
 import { metadata } from "@/constants";
@@ -10,9 +10,10 @@ import Link from "next/link";
 import { getPagesInSettingsMenu, PAGES } from "@/app/utils/page-routes";
 import { UserRole } from "@/app/models/entities/users";
 import { isAuthDisabledClientCheck } from "@/app/utils/client-auth";
-import { DataContext } from "@/app/utils/DataProvider";
 import { signOut } from "@/app/backend/session-management";
 import { Session } from "next-auth";
+import { loadQueryExectionContext } from "@/app/utils/context/QueryExecutionProvider";
+import { loadLayoutContext } from "@/app/utils/context/LayoutProvider";
 
 interface HeaderProps {
   session: Session | null;
@@ -24,12 +25,15 @@ interface HeaderProps {
  * @returns The HeaderComponent component.
  */
 const HeaderComponent: React.FC<HeaderProps> = ({ session }) => {
+  const { runtimeConfig } = loadLayoutContext();
+  const { setQueryStep } = loadQueryExectionContext();
+
+  const isAuthDisabled = isAuthDisabledClientCheck(runtimeConfig);
+
   const menuRef = useRef<HTMLDivElement>(null);
   const [showMenu, setShowMenu] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const ctx = useContext(DataContext);
-  const isAuthDisabled = isAuthDisabledClientCheck(ctx?.runtimeConfig);
 
   const isLoggedIn = session !== null || isAuthDisabled;
 
@@ -88,6 +92,9 @@ const HeaderComponent: React.FC<HeaderProps> = ({ session }) => {
               className={`display-flex flex-align-center text-white-important text-decoration-none font-weight-normal-important`}
               href={landingPage}
               title={metadata.title}
+              onClick={() => {
+                setQueryStep("search");
+              }}
             >
               <span className={styles.siteLogoImage}>
                 <svg
@@ -111,6 +118,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ session }) => {
                   secondary
                   onClick={() => {
                     router.push(PAGES.QUERY);
+                    setQueryStep("search");
                   }}
                   className={classNames(
                     styles.runQueryBtn,

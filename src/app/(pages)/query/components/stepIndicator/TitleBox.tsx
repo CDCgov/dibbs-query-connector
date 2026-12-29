@@ -1,8 +1,8 @@
-import { Mode } from "@/constants";
+import { QueryStep } from "@/constants";
 import { PAGE_TITLES } from "./StepIndicator";
 
 type TitleBoxProps = {
-  step: Mode;
+  step: QueryStep;
 };
 
 /**

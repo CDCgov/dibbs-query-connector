@@ -1,17 +1,15 @@
 "use client";
-import React, { Suspense, useContext, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 
 import ResultsView from "./components/ResultsView";
 import PatientSearchResults from "./components/PatientSearchResults";
 import SearchForm from "./components/searchForm/SearchForm";
 import SelectQuery from "./components/SelectQuery";
-import { Mode, PatientSearchFormValues } from "@/constants";
+import { QueryStep, PatientSearchFormValues } from "@/constants";
 import StepIndicator, {
   CUSTOMIZE_QUERY_STEPS,
 } from "./components/stepIndicator/StepIndicator";
-import { DataContext } from "@/app/utils/DataProvider";
 import { Patient } from "fhir/r4";
-import { CustomUserQuery } from "@/app/models/entities/query";
 import WithAuth from "@/app/ui/components/withAuth/WithAuth";
 import {
   PatientDiscoveryResponse,
@@ -19,6 +17,9 @@ import {
 } from "@/app/backend/query-execution/actions";
 import { getFhirServerNames } from "@/app/backend/fhir-servers/service";
 import Skeleton from "react-loading-skeleton";
+import { loadQueryExectionContext } from "@/app/utils/context/QueryExecutionProvider";
+import { CustomUserQuery } from "@/app/models/entities/query";
+import { loadLayoutContext } from "@/app/utils/context/LayoutProvider";
 
 const blankUserQuery = {
   queryId: "",
@@ -27,21 +28,23 @@ const blankUserQuery = {
   valuesets: [],
 };
 /**
- * Client side parent component for the query page. Based on the mode, it will display the search
+ * Client side parent component for the query page. Based on the queryStep, it will display the search
  * form, the results of the query, or the multiple patients view.
  * @returns - The Query component.
  */
 const Query: React.FC = () => {
+  const { setCurrentPage } = loadLayoutContext();
+  const { queryStep, setQueryStep } = loadQueryExectionContext();
+
   const [selectedQuery, setSelectedQuery] = useState<CustomUserQuery>(
     structuredClone(blankUserQuery),
   );
-  const [mode, setMode] = useState<Mode>("search");
+
   const [loading, setLoading] = useState<boolean>(false);
   const [fhirServer, setFhirServer] = useState<string>("");
   const [fhirServers, setFhirServers] = useState<string[]>([]);
   const [uncertainMatchError, setUncertainMatchError] =
     useState<boolean>(false);
-  const ctx = useContext(DataContext);
 
   async function fetchFHIRServerNames() {
     const servers = await getFhirServerNames();
@@ -53,11 +56,17 @@ const Query: React.FC = () => {
     fetchFHIRServerNames();
   }, []);
 
-  // update the current page details when switching between modes,
+  // The step lives in the root layout and outlives this page, but the patient
+  // and results data don't. Reset on leave so returning starts at the search.
+  useEffect(() => {
+    return () => setQueryStep("search");
+  }, []);
+
+  // update the current page details when switching between querySteps,
   // so the SiteAlert displays the correct content
   useEffect(() => {
-    ctx?.setCurrentPage(mode);
-  }, [mode]);
+    setCurrentPage(queryStep);
+  }, [queryStep]);
 
   const [searchFormValues, setSearchFormValues] =
     useState<PatientSearchFormValues>();
@@ -67,7 +76,7 @@ const Query: React.FC = () => {
   const [resultsQueryResponse, setResultsQueryResponse] =
     useState<PatientRecordsResponse>();
 
-  const modeToCssContainerMap: { [mode in Mode]: string } = {
+  const queryStepToCssContainerMap: { [queryStep in QueryStep]: string } = {
     search: "main-container",
     "patient-results": "main-container__wide",
     "select-query": "main-container",
@@ -76,19 +85,19 @@ const Query: React.FC = () => {
 
   return (
     <WithAuth>
-      {Object.keys(CUSTOMIZE_QUERY_STEPS).includes(mode) && (
+      {Object.keys(CUSTOMIZE_QUERY_STEPS).includes(queryStep) && (
         <StepIndicator
           headingLevel="h4"
           className="stepper-container"
-          curStep={mode}
+          curStep={queryStep}
         />
       )}
-      <div className={modeToCssContainerMap[mode]}>
+      <div className={queryStepToCssContainerMap[queryStep]}>
         {/* Step 1 */}
-        {mode === "search" && (
+        {queryStep === "search" && (
           <Suspense fallback={<SearchFormFallback />}>
             <SearchForm
-              setMode={setMode}
+              setQueryStep={setQueryStep}
               setLoading={setLoading}
               setPatientDiscoveryQueryResponse={
                 setPatientDiscoveryQueryResponse
@@ -104,7 +113,7 @@ const Query: React.FC = () => {
         )}
 
         {/* Step 2 */}
-        {mode === "patient-results" && (
+        {queryStep === "patient-results" && (
           <PatientSearchResults
             patients={
               Array.isArray(patientDiscoveryQueryResponse)
@@ -112,9 +121,9 @@ const Query: React.FC = () => {
                 : []
             }
             goBack={() => {
-              setMode("search");
+              setQueryStep("search");
             }}
-            setMode={setMode}
+            setQueryStep={setQueryStep}
             setPatientForQueryResponse={setPatientForQueryResponse}
             loading={loading}
             uncertainMatchError={uncertainMatchError}
@@ -122,12 +131,12 @@ const Query: React.FC = () => {
         )}
 
         {/* Step 3 */}
-        {mode === "select-query" && selectedQuery && (
+        {queryStep === "select-query" && selectedQuery && (
           <SelectQuery
             goBack={() => {
-              setMode("patient-results");
+              setQueryStep("patient-results");
             }}
-            goForward={() => setMode("results")}
+            goForward={() => setQueryStep("results")}
             patientForQuery={patientForQuery}
             patientDiscoveryResponse={patientDiscoveryQueryResponse}
             setResultsQueryResponse={setResultsQueryResponse}
@@ -141,16 +150,16 @@ const Query: React.FC = () => {
         )}
 
         {/* Step 4 */}
-        {mode === "results" && (
+        {queryStep === "results" && (
           <ResultsView
             selectedQuery={selectedQuery}
             patientRecordsResponse={resultsQueryResponse}
             goBack={() => {
-              setMode("select-query");
+              setQueryStep("select-query");
             }}
             goToBeginning={() => {
               setSearchFormValues(undefined);
-              setMode("search");
+              setQueryStep("search");
             }}
             loading={loading}
             fhirServer={fhirServer}
@@ -160,8 +169,6 @@ const Query: React.FC = () => {
     </WithAuth>
   );
 };
-
-export default Query;
 
 const SearchFormFallback = () => {
   return (
@@ -173,3 +180,5 @@ const SearchFormFallback = () => {
     </>
   );
 };
+
+export default Query;

@@ -1,17 +1,11 @@
 "use client";
 
-import {
-  useContext,
-  useState,
-  useEffect,
-  SetStateAction,
-  Dispatch,
-} from "react";
+import { useState, useEffect, SetStateAction, Dispatch } from "react";
 import { useSession } from "next-auth/react";
 import EmptyQueriesDisplay from "./EmptyQueriesDisplay";
 import MyQueriesDisplay from "./QueryRepository";
 
-import { DataContext } from "@/app/utils/DataProvider";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 import { CustomUserQuery } from "@/app/models/entities/query";
 import {
   getQueriesForUser,
@@ -28,6 +22,7 @@ import {
   GENERIC_ERROR_BODY,
 } from "@/constants";
 import { checkDBForData } from "@/app/backend/db-creation/service";
+import { loadLayoutContext } from "@/app/utils/context/LayoutProvider";
 
 type QuerySelectionProps = {
   setBuildStep: Dispatch<SetStateAction<BuildStep>>;
@@ -41,25 +36,25 @@ type QuerySelectionProps = {
  * @returns The Query Building component flow
  */
 const QuerySelection: React.FC<QuerySelectionProps> = ({ setBuildStep }) => {
+  const { data, setData } = loadDataContext();
+  const { runtimeConfig } = loadLayoutContext();
+
   const { data: session } = useSession();
   const username = session?.user?.username || "";
   const userRole = getRole();
-  const queriesContext = useContext(DataContext);
 
   const [userLoading, setUserLoading] = useState(true);
   const [queriesLoading, setQueriesLoading] = useState(true);
 
   const [dbSeeded, setDbSeeded] = useState(false);
   const [queries, setQueries] = useState<CustomUserQuery[] | undefined>(
-    queriesContext?.data
-      ? (queriesContext?.data as CustomUserQuery[])
-      : undefined,
+    data ? (data as CustomUserQuery[]) : undefined,
   );
 
   const [unauthorizedError, setUnauthorizedError] = useState(false);
   const [currentUser, setCurrentUser] = useState<User>();
 
-  const authDisabled = isAuthDisabledClientCheck(queriesContext?.runtimeConfig);
+  const authDisabled = isAuthDisabledClientCheck(runtimeConfig);
 
   const restrictedQueryList =
     !authDisabled &&
@@ -114,7 +109,7 @@ const QuerySelection: React.FC<QuerySelectionProps> = ({ setBuildStep }) => {
 
         setQueries(fetchedQueries);
 
-        queriesContext?.setData(queries);
+        setData(queries);
         setQueriesLoading(false);
       } catch (error) {
         let heading = GENERIC_ERROR_HEADING;

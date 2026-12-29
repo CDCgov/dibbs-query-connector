@@ -2,33 +2,32 @@
 
 import QuerySelection from "./querySelection/QuerySelection";
 import { BuildStep } from "@/constants";
-import { useState, useContext, useEffect } from "react";
+import { useState, useEffect } from "react";
 import BuildFromTemplates from "./buildFromTemplates/BuildFromTemplates";
-import { DataContext } from "@/app/utils/DataProvider";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 import WithAuth from "@/app/ui/components/withAuth/WithAuth";
+import { loadLayoutContext } from "@/app/utils/context/LayoutProvider";
 
 /**
  * Component for Query Building Flow
  * @returns The Query Building component flow
  */
 const QueryBuilding: React.FC = () => {
-  const queryContext = useContext(DataContext);
-  if (!queryContext || !queryContext.setSelectedQuery) {
-    throw new Error("QueryBuilding must be used within a DataProvider");
-  }
+  const { setCurrentPage, setToastConfig } = loadLayoutContext();
+  const { selectedQuery } = loadDataContext();
 
   const [buildStep, setBuildStep] = useState<BuildStep>("selection");
 
   useEffect(() => {
-    queryContext.setCurrentPage(buildStep);
+    setCurrentPage(buildStep);
   }, [buildStep]);
 
   useEffect(() => {
-    if (queryContext.selectedQuery?.pageMode) {
-      setBuildStep(queryContext.selectedQuery.pageMode as BuildStep);
+    if (selectedQuery?.pageMode) {
+      setBuildStep(selectedQuery.pageMode as BuildStep);
     }
 
-    queryContext.setToastConfig({
+    setToastConfig({
       position: "bottom-left",
       stacked: true,
       hideProgressBar: true,

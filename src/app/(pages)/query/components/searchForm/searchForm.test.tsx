@@ -55,7 +55,7 @@ describe("SearchForm", () => {
     renderWithUser(
       <RootProviderMock currentPage={"/query"}>
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer=""
@@ -74,7 +74,7 @@ describe("SearchForm", () => {
     renderWithUser(
       <RootProviderMock currentPage={"/query"}>
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer=""
@@ -105,7 +105,7 @@ describe("SearchForm", () => {
     renderWithUser(
       <RootProviderMock currentPage={`/query?${queryParams}`}>
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer="Default server"
@@ -175,7 +175,7 @@ describe("SearchForm", () => {
     renderWithUser(
       <RootProviderMock currentPage="/query">
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer="Default server"
@@ -232,7 +232,7 @@ describe("SearchForm", () => {
     renderWithUser(
       <RootProviderMock currentPage={`/query?${queryParams}`}>
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer={defaultServerName}
@@ -267,7 +267,7 @@ describe("SearchForm", () => {
     renderWithUser(
       <RootProviderMock currentPage={`/query?${queryParams}`}>
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer={"Default server"}
@@ -326,7 +326,7 @@ describe("SearchForm", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/query">
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer="Matching Server"
@@ -355,7 +355,7 @@ describe("SearchForm", () => {
       { resourceType: "Patient", id: "p1" },
     ]);
 
-    const setMode = jest.fn();
+    const setQueryStep = jest.fn();
     const setLoading = jest.fn();
     const setResponse = jest.fn();
     const setUncertainMatchError = jest.fn();
@@ -364,7 +364,7 @@ describe("SearchForm", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/query">
         <SearchForm
-          setMode={setMode}
+          setQueryStep={setQueryStep}
           setLoading={setLoading}
           setPatientDiscoveryQueryResponse={setResponse}
           selectedFhirServer="Default server"
@@ -406,7 +406,7 @@ describe("SearchForm", () => {
         { resourceType: "Patient", id: "p1" },
       ]),
     );
-    expect(setMode).toHaveBeenCalledWith("patient-results");
+    expect(setQueryStep).toHaveBeenCalledWith("patient-results");
     expect(setUncertainMatchError).toHaveBeenCalledWith(false);
     expect(setLoading).toHaveBeenLastCalledWith(false);
   });
@@ -423,7 +423,7 @@ describe("SearchForm", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/query">
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer="Default server"
@@ -478,7 +478,7 @@ describe("SearchForm", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/query">
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={setLoading}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer="Default server"
@@ -517,7 +517,7 @@ describe("SearchForm", () => {
       const { user } = renderWithUser(
         <RootProviderMock currentPage="/query">
           <SearchForm
-            setMode={jest.fn()}
+            setQueryStep={jest.fn()}
             setLoading={jest.fn()}
             setPatientDiscoveryQueryResponse={jest.fn()}
             selectedFhirServer="Default server"
@@ -559,7 +559,7 @@ describe("SearchForm", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/query">
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={setLoading}
           setPatientDiscoveryQueryResponse={setResponse}
           selectedFhirServer="Default server"
@@ -594,12 +594,12 @@ describe("SearchForm", () => {
 
     const setResponse = jest.fn();
     const setUncertainMatchError = jest.fn();
-    const setMode = jest.fn();
+    const setQueryStep = jest.fn();
 
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/query">
         <SearchForm
-          setMode={setMode}
+          setQueryStep={setQueryStep}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={setResponse}
           selectedFhirServer="Default server"
@@ -618,7 +618,7 @@ describe("SearchForm", () => {
 
     await waitFor(() => expect(setResponse).toHaveBeenCalledWith([]));
     expect(setUncertainMatchError).toHaveBeenCalledWith(false);
-    expect(setMode).toHaveBeenLastCalledWith("patient-results");
+    expect(setQueryStep).toHaveBeenLastCalledWith("patient-results");
 
     consoleError.mockRestore();
   });
@@ -629,7 +629,7 @@ describe("SearchForm", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/query">
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer="Default server"
@@ -708,7 +708,7 @@ describe("SearchForm", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/query">
         <SearchForm
-          setMode={jest.fn()}
+          setQueryStep={jest.fn()}
           setLoading={jest.fn()}
           setPatientDiscoveryQueryResponse={jest.fn()}
           selectedFhirServer="Server A"

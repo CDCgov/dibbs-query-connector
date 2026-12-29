@@ -18,11 +18,6 @@ const mockToast = showToastConfirmation as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.spyOn(console, "log").mockImplementation(() => {});
-});
-
-afterEach(() => {
-  (console.log as jest.Mock).mockRestore();
 });
 
 describe("EmptyQueriesDisplay", () => {

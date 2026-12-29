@@ -26,11 +26,10 @@ import {
 } from "@/app/utils/valueSetTranslation";
 import { CUSTOM_VALUESET_ARRAY_ID } from "@/constants";
 import { useSaveQueryAndRedirect } from "../../../backend/query-building/useSaveQueryAndRedirect";
-import { useContext } from "react";
-import { DataContext } from "@/app/utils/DataProvider";
 import { CustomConditionView } from "./valueSetSelectionViews/CustomConditionView";
 import { MedicalRecordsView } from "./valueSetSelectionViews/MedicalRecordsView";
 import { Sidebar } from "./valueSetSelectionViews/Sidebar";
+import { loadDataContext } from "@/app/utils/context/DataProvider";
 
 type ConditionSelectionProps = {
   constructedQuery: NestedQuery;
@@ -69,11 +68,12 @@ export const ValueSetSelection: React.FC<ConditionSelectionProps> = ({
   medicalRecordSections,
   setMedicalRecordSections,
 }) => {
+  const { selectedQuery } = loadDataContext();
+
   const [activeCondition, setActiveCondition] = useState<string>("");
   const [valueSetSearchFilter, setValueSetSearchFilter] = useState("");
 
-  const queryContext = useContext(DataContext);
-  const queryName = queryContext?.selectedQuery?.queryName;
+  const queryName = selectedQuery?.queryName;
 
   useEffect(() => {
     // display the first condition's valuesets on render

@@ -16,9 +16,7 @@ jest.mock("@/app/ui/designSystem/toast/Toast", () => ({
   showToastConfirmation: jest.fn(),
 }));
 
-jest.mock("next-auth/react", () => ({
-  useSession: jest.fn(),
-}));
+jest.mock("next-auth/react");
 
 // mocked so the import chains through userManagement/utils and
 // QueryRedirectDisplay don't pull in the real db pool, which keeps jest's
