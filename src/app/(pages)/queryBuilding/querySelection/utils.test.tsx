@@ -68,13 +68,7 @@ describe("handleDelete", () => {
     mockDeleteQueryById.mockResolvedValue({ success: false });
     const setQueries = jest.fn();
 
-    await handleDelete(
-      "Query One",
-      "id-1",
-      QUERIES,
-      setQueries,
-      jest.fn(),
-    );
+    await handleDelete("Query One", "id-1", QUERIES, setQueries, jest.fn());
 
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -88,13 +82,7 @@ describe("handleDelete", () => {
   it("shows an error toast when there is no queryId", async () => {
     const setQueries = jest.fn();
 
-    await handleDelete(
-      "Query One",
-      undefined,
-      QUERIES,
-      setQueries,
-      jest.fn(),
-    );
+    await handleDelete("Query One", undefined, QUERIES, setQueries, jest.fn());
 
     expect(mockDeleteQueryById).not.toHaveBeenCalled();
     expect(mockToast).toHaveBeenCalledWith(
