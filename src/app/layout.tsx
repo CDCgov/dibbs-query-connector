@@ -1,7 +1,6 @@
 import "./ui/styles/styles.scss";
 import Header from "./ui/components/header/header";
 import Footer from "./ui/components/footer/footer";
-import DataProvider from "./utils/DataProvider";
 import { Metadata } from "next";
 import Page from "./ui/components/page/page";
 import { auth } from "@/auth";
@@ -12,6 +11,8 @@ import SessionTimeout, {
 import { returnPredefinedSessionObject } from "./utils/auth";
 import { headers } from "next/headers";
 import QueryExecutionContextProvider from "./utils/context/QueryExecutionProvider";
+import LayoutContextProvider from "./utils/context/LayoutProvider";
+import DataProvider from "./utils/DataProvider";
 
 // Intercept mocked requests in e2e tests
 if (process.env.RUN_FETCH_INTERCEPTOR === "true") {
@@ -48,19 +49,24 @@ export default async function RootLayout({
     <html lang="en">
       <body>
         <main className="application-container">
-          <DataProvider runtimeConfig={runtimeConfig} session={session}>
-            <SessionTimeout
-              idleTimeMsec={IDLE_TIMEOUT_MSEC}
-              promptTimeMsec={PROMPT_TIMEOUT_MSEC}
-            />
-            <QueryExecutionContextProvider>
-              <Header session={session} />
-              <Page showSiteAlert={process.env.DEMO_MODE === "true"}>
-                {children}
-              </Page>
-            </QueryExecutionContextProvider>
-            <Footer />
-          </DataProvider>
+          <LayoutContextProvider
+            runtimeConfig={runtimeConfig}
+            session={session}
+          >
+            <DataProvider runtimeConfig={runtimeConfig} session={session}>
+              <SessionTimeout
+                idleTimeMsec={IDLE_TIMEOUT_MSEC}
+                promptTimeMsec={PROMPT_TIMEOUT_MSEC}
+              />
+              <QueryExecutionContextProvider>
+                <Header session={session} />
+                <Page showSiteAlert={process.env.DEMO_MODE === "true"}>
+                  {children}
+                </Page>
+              </QueryExecutionContextProvider>
+              <Footer />
+            </DataProvider>
+          </LayoutContextProvider>
         </main>
       </body>
     </html>

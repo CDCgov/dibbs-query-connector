@@ -5,9 +5,9 @@ import { UserRole } from "@/app/models/entities/users";
 import { useSession } from "next-auth/react";
 import { redirect, usePathname } from "next/navigation";
 import { pagesConfig } from "@/app/utils/page-routes";
-import { DataContext } from "@/app/utils/DataProvider";
 import { isAuthDisabledClientCheck } from "@/app/utils/client-auth";
 import { getRole } from "@/app/(pages)/userManagement/utils";
+import { LayoutContext } from "@/app/utils/context/LayoutProvider";
 
 /**
  * @param root0 AuthPageGuard component props
@@ -19,8 +19,10 @@ import { getRole } from "@/app/(pages)/userManagement/utils";
 const WithAuth: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { status } = useSession();
   const role = getRole();
-  const ctx = useContext(DataContext);
-  const isAuthDisabled = isAuthDisabledClientCheck(ctx?.runtimeConfig);
+  const layoutContext = useContext(LayoutContext);
+  const isAuthDisabled = isAuthDisabledClientCheck(
+    layoutContext?.runtimeConfig,
+  );
   const path = usePathname();
   const access = (path && pagesConfig[path]?.roleAccess) ?? [];
 

@@ -10,10 +10,10 @@ import Link from "next/link";
 import { getPagesInSettingsMenu, PAGES } from "@/app/utils/page-routes";
 import { UserRole } from "@/app/models/entities/users";
 import { isAuthDisabledClientCheck } from "@/app/utils/client-auth";
-import { DataContext } from "@/app/utils/DataProvider";
 import { signOut } from "@/app/backend/session-management";
 import { Session } from "next-auth";
 import { QueryExecutionContext } from "@/app/utils/context/QueryExecutionProvider";
+import { LayoutContext } from "@/app/utils/context/LayoutProvider";
 
 interface HeaderProps {
   session: Session | null;
@@ -25,18 +25,24 @@ interface HeaderProps {
  * @returns The HeaderComponent component.
  */
 const HeaderComponent: React.FC<HeaderProps> = ({ session }) => {
-  const ctx = useContext(DataContext);
+  const layoutContext = useContext(LayoutContext);
   const queryContext = useContext(QueryExecutionContext);
-  if (!queryContext) {
-    throw Error("Query needs to be used in a QueryExecutionContext");
+
+  if (!queryContext || !layoutContext) {
+    throw Error(
+      "This page needs to be used in a QueryExecutionContext and LayoutContext",
+    );
   }
+
+  const isAuthDisabled = isAuthDisabledClientCheck(
+    layoutContext?.runtimeConfig,
+  );
   const { setQueryStep } = queryContext;
 
   const menuRef = useRef<HTMLDivElement>(null);
   const [showMenu, setShowMenu] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const isAuthDisabled = isAuthDisabledClientCheck(ctx?.runtimeConfig);
 
   const isLoggedIn = session !== null || isAuthDisabled;
 

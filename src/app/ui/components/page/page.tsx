@@ -3,11 +3,11 @@ import { useEffect, useContext } from "react";
 import { ToastContainer } from "react-toastify";
 import { usePathname } from "next/navigation";
 import { AppProgressBar as ProgressBar } from "next-nprogress-bar";
-import { DataContext } from "@/app/utils/DataProvider";
 import SiteAlert from "../../designSystem/SiteAlert";
 import { ToastConfigOptions } from "../../designSystem/toast/Toast";
 import "react-loading-skeleton/dist/skeleton.css";
 import styles from "./page.module.scss";
+import { LayoutContext } from "@/app/utils/context/LayoutProvider";
 
 export type PageProps = {
   children: React.ReactNode;
@@ -30,22 +30,27 @@ const toastDefault: ToastConfigOptions = {
  * @returns A Page wrapper component
  */
 const Page: React.FC<PageProps> = ({ children, showSiteAlert }) => {
-  const ctx = useContext(DataContext);
+  const layoutContext = useContext(LayoutContext);
   const path = usePathname();
+
+  if (!layoutContext) {
+    throw Error("Page needs to be used in a LayoutContext");
+  }
+  const { setCurrentPage } = layoutContext;
 
   // sets the current path/page in context accessible throughout the app
   useEffect(() => {
-    ctx?.setCurrentPage(path);
+    setCurrentPage(path);
   }, [path]);
 
   const templateString = `<div class="bar ${
     showSiteAlert ? styles.progressBar__alert : styles.progressBar
   }"role="bar"></div>`;
 
-  const toastOptions = ctx?.toastConfig ?? toastDefault;
+  const toastOptions = layoutContext?.toastConfig ?? toastDefault;
   return (
     <>
-      {showSiteAlert && <SiteAlert page={ctx?.currentPage} />}
+      {showSiteAlert && <SiteAlert page={layoutContext?.currentPage} />}
       <div className={styles.pageContainer}>
         <ToastContainer
           position={toastOptions.position}

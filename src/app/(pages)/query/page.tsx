@@ -17,8 +17,11 @@ import {
 } from "@/app/backend/query-execution/actions";
 import { getFhirServerNames } from "@/app/backend/fhir-servers/service";
 import Skeleton from "react-loading-skeleton";
-import { QueryExecutionContext } from "@/app/utils/context/QueryExecutionProvider";
+import QueryExecutionContextProvider, {
+  QueryExecutionContext,
+} from "@/app/utils/context/QueryExecutionProvider";
 import { CustomUserQuery } from "@/app/models/entities/query";
+import { LayoutContext } from "@/app/utils/context/LayoutProvider";
 
 const blankUserQuery = {
   queryId: "",
@@ -32,10 +35,16 @@ const blankUserQuery = {
  * @returns - The Query component.
  */
 const Query: React.FC = () => {
+  const layoutContext = useContext(LayoutContext);
   const queryContext = useContext(QueryExecutionContext);
-  if (!queryContext) {
-    throw Error("Query needs to be used in a QueryExecutionContext");
+
+  if (!queryContext || !layoutContext) {
+    throw Error(
+      "Page needs to be used in a LayoutContext and a QueryExecutionContext",
+    );
   }
+
+  const { setCurrentPage } = layoutContext;
   const { queryStep, setQueryStep } = queryContext;
 
   const [selectedQuery, setSelectedQuery] = useState<CustomUserQuery>(
@@ -58,8 +67,11 @@ const Query: React.FC = () => {
     fetchFHIRServerNames();
   }, []);
 
-  // todo: update the current page details when switching between querySteps,
+  // update the current page details when switching between querySteps,
   // so the SiteAlert displays the correct content
+  useEffect(() => {
+    setCurrentPage(queryStep);
+  }, [queryStep]);
 
   const [searchFormValues, setSearchFormValues] =
     useState<PatientSearchFormValues>();
@@ -163,8 +175,6 @@ const Query: React.FC = () => {
   );
 };
 
-export default Query;
-
 const SearchFormFallback = () => {
   return (
     <>
@@ -175,3 +185,13 @@ const SearchFormFallback = () => {
     </>
   );
 };
+
+const QueryContainer: React.FC = () => {
+  return (
+    <QueryExecutionContextProvider>
+      <Query />
+    </QueryExecutionContextProvider>
+  );
+};
+
+export default QueryContainer;
