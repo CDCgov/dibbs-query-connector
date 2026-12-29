@@ -74,6 +74,23 @@ export type FullPatientRequest = PatientDiscoveryRequest &
   Omit<PatientRecordsRequest, "patientId" | "patient">;
 
 /**
+ * Checks whether a phone number is a possible US number.
+ * @param phone - The phone number to check.
+ * @returns True if the number can be parsed and is possible, false otherwise.
+ */
+export function isValidPhoneNumber(phone: string): boolean {
+  try {
+    return parsePhoneNumberWithError(phone, "US").isPossible();
+  } catch (e: unknown) {
+    if (e instanceof ParseError) {
+      console.warn("Parsing of phone number failed: ");
+      return false;
+    }
+    throw e;
+  }
+}
+
+/**
  * Validates the patient search criteria for a discovery request.
  * @param request - The patient discovery request object.
  * @returns True if the search criteria is valid, false otherwise.
@@ -97,17 +114,13 @@ export function validatedPatientSearch(
         !!address.street1 && !!address.city && !!address.state && !!address.zip;
     }
 
-    if (hasPhone && !parsePhoneNumberWithError(phone, "US").isPossible()) {
+    if (hasPhone && !isValidPhoneNumber(phone)) {
       return false;
     }
 
     return hasMRN || hasCompleteAddress || hasPhone || hasEmail;
-  } catch (e: unknown) {
-    if (e instanceof ParseError) {
-      console.warn("Parsing of phone number failed: ");
-    } else {
-      console.warn("Patient search field validation failed: ");
-    }
+  } catch {
+    console.warn("Patient search field validation failed: ");
     return false;
   }
 }

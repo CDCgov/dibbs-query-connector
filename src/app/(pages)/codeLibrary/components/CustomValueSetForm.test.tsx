@@ -18,7 +18,6 @@ import {
   insertCustomValueSet,
 } from "@/app/backend/custom-code-service";
 import { showToastConfirmation } from "@/app/ui/designSystem/toast/Toast";
-import { suppressConsoleLogs } from "@/app/tests/integration/fixtures";
 
 jest.mock("next-auth/react");
 
@@ -75,8 +74,6 @@ describe("Create custom valueSet form", () => {
       items: customValueSets,
     });
     (deleteCustomConcept as jest.Mock).mockResolvedValue({ success: true });
-
-    suppressConsoleLogs();
   });
 
   beforeEach(() => {
@@ -92,8 +89,8 @@ describe("Create custom valueSet form", () => {
     render(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={jest.fn()}
+          customCodeStep={"create"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -116,8 +113,8 @@ describe("Create custom valueSet form", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={jest.fn()}
+          customCodeStep={"create"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -131,12 +128,12 @@ describe("Create custom valueSet form", () => {
   });
 
   it("switches to edit mode after saving a new value set", async () => {
-    const setMode = jest.fn();
+    const setCustomCodeStep = jest.fn();
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={setMode}
+          customCodeStep={"create"}
+          setCustomCodeStep={setCustomCodeStep}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -156,16 +153,16 @@ describe("Create custom valueSet form", () => {
     expect(document.body).toMatchSnapshot();
 
     await user.click(actionButton);
-    expect(setMode).toHaveBeenCalledWith("edit");
+    expect(setCustomCodeStep).toHaveBeenCalledWith("edit");
   });
 
   it("returns to the manage view when the back link is clicked", async () => {
-    const setMode = jest.fn();
+    const setCustomCodeStep = jest.fn();
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={setMode}
+          customCodeStep={"create"}
+          setCustomCodeStep={setCustomCodeStep}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -173,16 +170,16 @@ describe("Create custom valueSet form", () => {
 
     await screen.findAllByTestId("addCode-inputs");
     await user.click(screen.getByTestId("backArrowLink"));
-    expect(setMode).toHaveBeenCalledWith("manage");
+    expect(setCustomCodeStep).toHaveBeenCalledWith("manage");
   });
 
   it("shows validation errors when saving an empty form", async () => {
-    const setMode = jest.fn();
+    const setCustomCodeStep = jest.fn();
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={setMode}
+          customCodeStep={"create"}
+          setCustomCodeStep={setCustomCodeStep}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -197,7 +194,7 @@ describe("Create custom valueSet form", () => {
     expect(screen.getByText("Select a category.")).toBeInTheDocument();
     expect(screen.getByText("Select a code system.")).toBeInTheDocument();
     // invalid form should not advance to edit mode nor call the backend
-    expect(setMode).not.toHaveBeenCalledWith("edit");
+    expect(setCustomCodeStep).not.toHaveBeenCalledWith("edit");
     expect(insertCustomValueSet).not.toHaveBeenCalled();
   });
 
@@ -205,8 +202,8 @@ describe("Create custom valueSet form", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={jest.fn()}
+          customCodeStep={"create"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -254,8 +251,8 @@ describe("Create custom valueSet form", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={jest.fn()}
+          customCodeStep={"create"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -285,8 +282,8 @@ describe("Create custom valueSet form", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={jest.fn()}
+          customCodeStep={"create"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -324,8 +321,8 @@ describe("Create custom valueSet form", () => {
     render(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={jest.fn()}
+          customCodeStep={"create"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -345,8 +342,8 @@ describe("Create custom valueSet form", () => {
     const { rerender } = render(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"create"}
-          setMode={jest.fn()}
+          customCodeStep={"create"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -360,8 +357,8 @@ describe("Create custom valueSet form", () => {
     rerender(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"edit"}
-          setMode={jest.fn()}
+          customCodeStep={"edit"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={emptyValueSet}
         />
       </RootProviderMock>,
@@ -397,8 +394,8 @@ describe("Edit custom valueSet form", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"edit"}
-          setMode={jest.fn()}
+          customCodeStep={"edit"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={mockDibbsValueSets[0]}
         />
       </RootProviderMock>,
@@ -425,8 +422,8 @@ describe("Edit custom valueSet form", () => {
     const { user } = renderWithUser(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"edit"}
-          setMode={jest.fn()}
+          customCodeStep={"edit"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={mockDibbsValueSets[0]}
         />
       </RootProviderMock>,
@@ -450,8 +447,8 @@ describe("Edit custom valueSet form", () => {
     render(
       <RootProviderMock currentPage="/codeLibrary">
         <CustomValueSetForm
-          mode={"edit"}
-          setMode={jest.fn()}
+          customCodeStep={"edit"}
+          setCustomCodeStep={jest.fn()}
           activeValueSet={mockDibbsValueSets[0]}
         />
       </RootProviderMock>,

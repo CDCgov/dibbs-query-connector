@@ -33,11 +33,11 @@ import styles from "../searchForm/searchForm.module.scss";
 import { FormatPhoneAsDigits } from "@/app/utils/format-service";
 import TitleBox from "../stepIndicator/TitleBox";
 import {
+  isValidPhoneNumber,
   PatientDiscoveryRequest,
   validatedPatientSearch,
 } from "@/app/models/entities/query";
 import Checkbox from "@/app/ui/designSystem/checkbox/Checkbox";
-import { isPossibleNumber } from "libphonenumber-js";
 
 interface SearchFormProps {
   setPatientDiscoveryQueryResponse: (
@@ -237,7 +237,8 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
   function renderPhoneError(value: string) {
     return (
       formTouched &&
-      !isPossibleNumber(value) && (
+      value &&
+      !isValidPhoneNumber(FormatPhoneAsDigits(value)) && (
         <div className={styles.errorMessage}>
           <Icon.Error
             aria-label="warning icon indicating an error is present"

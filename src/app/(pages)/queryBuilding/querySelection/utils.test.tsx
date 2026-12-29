@@ -12,7 +12,6 @@ import { deleteQueryById } from "@/app/backend/query-building/service";
 import { showToastConfirmation } from "@/app/ui/designSystem/toast/Toast";
 import { ModalRef } from "@/app/ui/designSystem/modal/Modal";
 import { CustomUserQuery } from "@/app/models/entities/query";
-import { DataContextValue } from "@/app/utils/context/DataProvider";
 
 jest.mock("@/app/backend/query-building/service", () => ({
   deleteQueryById: jest.fn(),
@@ -49,9 +48,8 @@ describe("handleDelete", () => {
     mockDeleteQueryById.mockResolvedValue({ success: true });
     const setQueries = jest.fn();
     const setData = jest.fn();
-    const context = { setData } as unknown as DataContextValue;
 
-    await handleDelete("Query One", "id-1", QUERIES, setQueries, context);
+    await handleDelete("Query One", "id-1", QUERIES, setQueries, setData);
 
     expect(mockDeleteQueryById).toHaveBeenCalledWith("id-1");
     expect(mockToast).toHaveBeenCalledWith(
@@ -66,15 +64,6 @@ describe("handleDelete", () => {
     expect(setData).toHaveBeenCalledWith([QUERIES[1]]);
   });
 
-  it("works when context has no setData", async () => {
-    mockDeleteQueryById.mockResolvedValue({ success: true });
-    const setQueries = jest.fn();
-
-    await handleDelete("Query One", "id-1", QUERIES, setQueries, undefined);
-
-    expect(setQueries).toHaveBeenCalledWith([QUERIES[1]]);
-  });
-
   it("shows an error toast when the delete call fails", async () => {
     mockDeleteQueryById.mockResolvedValue({ success: false });
     const setQueries = jest.fn();
@@ -84,7 +73,7 @@ describe("handleDelete", () => {
       "id-1",
       QUERIES,
       setQueries,
-      {} as DataContextValue,
+      jest.fn(),
     );
 
     expect(mockToast).toHaveBeenCalledWith(
@@ -104,7 +93,7 @@ describe("handleDelete", () => {
       undefined,
       QUERIES,
       setQueries,
-      {} as DataContextValue,
+      jest.fn(),
     );
 
     expect(mockDeleteQueryById).not.toHaveBeenCalled();
@@ -186,8 +175,8 @@ describe("renderModal", () => {
           handleDeleteFn,
           QUERIES,
           jest.fn(),
-          {} as DataContextValue,
           setSelectedQuery,
+          jest.fn(),
         )}
       </>
     );
@@ -227,7 +216,7 @@ describe("renderModal", () => {
       "id-1",
       QUERIES,
       expect.any(Function),
-      expect.anything(),
+      expect.any(Function),
     );
     expect(setSelectedQuery).toHaveBeenCalledWith({
       queryName: undefined,

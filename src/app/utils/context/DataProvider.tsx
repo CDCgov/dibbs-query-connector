@@ -3,17 +3,12 @@
 import {
   createContext,
   Dispatch,
-  ReactNode,
   SetStateAction,
   useContext,
   useState,
 } from "react";
-import { SessionProvider } from "next-auth/react";
-import { Session } from "next-auth";
 import { SelectedQueryDetails } from "@/app/(pages)/queryBuilding/querySelection/utils";
 import { EMPTY_QUERY_SELECTION } from "@/app/(pages)/queryBuilding/utils";
-
-const REFRESH_INTERVAL_MINS = 15;
 
 export interface DataContextValue {
   data: unknown;
@@ -27,20 +22,14 @@ export const DataContext = createContext<DataContextValue | undefined>(
 );
 
 /**
- *
- * @param root0 - Children
- * @param root0.children - Children
- * @param root0.runtimeConfig - env variables that are needed at runtime
- * @param root0.session - user session retrieved on the server on first render
+ * @param root0
+ * @param root0.children - React children
  * @returns - The data provider component.
  */
 export function DataContextProvider({
   children,
-  session,
 }: {
-  children: ReactNode;
-  runtimeConfig: Record<string, string>;
-  session: Session | null;
+  children: React.ReactNode;
 }) {
   const [data, setData] = useState<unknown | null>(null);
   const [selectedQuery, setSelectedQuery] = useState<SelectedQueryDetails>(
@@ -56,13 +45,7 @@ export function DataContextProvider({
         setSelectedQuery,
       }}
     >
-      <SessionProvider
-        session={session}
-        refetchInterval={REFRESH_INTERVAL_MINS * 60}
-        refetchOnWindowFocus={false}
-      >
-        {children}
-      </SessionProvider>
+      {children}
     </DataContext.Provider>
   );
 }

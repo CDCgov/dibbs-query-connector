@@ -49,11 +49,8 @@ export default async function RootLayout({
     <html lang="en">
       <body>
         <main className="application-container">
-          <LayoutContextProvider
-            runtimeConfig={runtimeConfig}
-            session={session}
-          >
-            <DataContextProvider
+          <DataContextProvider>
+            <LayoutContextProvider
               runtimeConfig={runtimeConfig}
               session={session}
             >
@@ -68,8 +65,8 @@ export default async function RootLayout({
                 </Page>
               </QueryExecutionContextProvider>
               <Footer />
-            </DataContextProvider>
-          </LayoutContextProvider>
+            </LayoutContextProvider>
+          </DataContextProvider>
         </main>
       </body>
     </html>

@@ -142,16 +142,36 @@ describe("MyQueriesDisplay (QueryRepository)", () => {
     expect(setBuildStep).toHaveBeenCalledWith("valueset");
   });
 
-  it("shows an error toast when edit is attempted without a data context", async () => {
+  it("throws when rendered outside of a DataContextProvider", () => {
     const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-    // Rendered without RootProviderMock => no setSelectedQuery available.
+
+    expect(() =>
+      render(
+        <MyQueriesDisplay
+          queries={QUERIES}
+          setBuildStep={jest.fn()}
+          setQueries={jest.fn()}
+          loading={false}
+        />,
+      ),
+    ).toThrow(/Page needs to be used in a DataContextProvider/);
+    errorSpy.mockRestore();
+  });
+
+  it("shows an error toast when moving to the edit step fails", async () => {
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const setBuildStep = jest.fn(() => {
+      throw new Error("boom");
+    });
     const { user } = renderWithUser(
-      <MyQueriesDisplay
-        queries={QUERIES}
-        setBuildStep={jest.fn()}
-        setQueries={jest.fn()}
-        loading={false}
-      />,
+      <RootProviderMock currentPage={currentPage}>
+        <MyQueriesDisplay
+          queries={QUERIES}
+          setBuildStep={setBuildStep}
+          setQueries={jest.fn()}
+          loading={false}
+        />
+      </RootProviderMock>,
     );
 
     await waitFor(() => screen.getByTestId("edit-query-cancer-id"));

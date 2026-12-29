@@ -30,7 +30,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 const mockSetPatientDiscoveryQueryResponse = jest.fn();
-const mockSetMode = jest.fn();
+const mockSetQueryStep = jest.fn();
 const mockSetLoading = jest.fn();
 const mockSetFhirServer = jest.fn();
 const mockSetUncertainMatchError = jest.fn();
@@ -42,7 +42,7 @@ describe("Search Form Name Validation", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSetPatientDiscoveryQueryResponse.mockClear();
-    mockSetMode.mockClear();
+    mockSetQueryStep.mockClear();
     mockSetLoading.mockClear();
     mockSetFhirServer.mockClear();
 
@@ -59,7 +59,7 @@ describe("Search Form Name Validation", () => {
     render(
       <SearchForm
         setPatientDiscoveryQueryResponse={mockSetPatientDiscoveryQueryResponse}
-        setMode={mockSetMode}
+        setQueryStep={mockSetQueryStep}
         setLoading={mockSetLoading}
         fhirServers={mockFhirServers}
         selectedFhirServer={mockFhirServer}
@@ -99,7 +99,7 @@ describe("Search Form Name Validation", () => {
     render(
       <SearchForm
         setPatientDiscoveryQueryResponse={mockSetPatientDiscoveryQueryResponse}
-        setMode={mockSetMode}
+        setQueryStep={mockSetQueryStep}
         setLoading={mockSetLoading}
         fhirServers={mockFhirServers}
         selectedFhirServer={mockFhirServer}
@@ -139,7 +139,7 @@ describe("Search Form Name Validation", () => {
     render(
       <SearchForm
         setPatientDiscoveryQueryResponse={mockSetPatientDiscoveryQueryResponse}
-        setMode={mockSetMode}
+        setQueryStep={mockSetQueryStep}
         setLoading={mockSetLoading}
         fhirServers={mockFhirServers}
         selectedFhirServer={mockFhirServer}
@@ -179,7 +179,7 @@ describe("Search Form Name Validation", () => {
     render(
       <SearchForm
         setPatientDiscoveryQueryResponse={mockSetPatientDiscoveryQueryResponse}
-        setMode={mockSetMode}
+        setQueryStep={mockSetQueryStep}
         setLoading={mockSetLoading}
         fhirServers={mockFhirServers}
         selectedFhirServer={mockFhirServer}
@@ -219,7 +219,7 @@ describe("Search Form Name Validation", () => {
     render(
       <SearchForm
         setPatientDiscoveryQueryResponse={mockSetPatientDiscoveryQueryResponse}
-        setMode={mockSetMode}
+        setQueryStep={mockSetQueryStep}
         setLoading={mockSetLoading}
         fhirServers={mockFhirServers}
         selectedFhirServer={mockFhirServer}
@@ -256,7 +256,7 @@ describe("Search Form Name Validation", () => {
     render(
       <SearchForm
         setPatientDiscoveryQueryResponse={mockSetPatientDiscoveryQueryResponse}
-        setMode={mockSetMode}
+        setQueryStep={mockSetQueryStep}
         setLoading={mockSetLoading}
         fhirServers={mockFhirServers}
         selectedFhirServer={mockFhirServer}
@@ -299,7 +299,7 @@ describe("Search Form mTLS Server Selection", () => {
     render(
       <SearchForm
         setPatientDiscoveryQueryResponse={mockSetPatientDiscoveryQueryResponse}
-        setMode={mockSetMode}
+        setQueryStep={mockSetQueryStep}
         setLoading={mockSetLoading}
         fhirServers={mockFhirServers}
         selectedFhirServer={mockFhirServer}

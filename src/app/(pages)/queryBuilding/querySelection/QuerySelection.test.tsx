@@ -29,9 +29,7 @@ jest.mock("@/app/ui/designSystem/toast/Toast", () => ({
   showToastConfirmation: jest.fn(),
 }));
 
-jest.mock("next-auth/react", () => ({
-  useSession: jest.fn(),
-}));
+jest.mock("next-auth/react");
 
 // Isolate the child components so we only exercise QuerySelection logic.
 jest.mock("./EmptyQueriesDisplay", () => ({
@@ -55,16 +53,11 @@ const currentPage = "/";
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.spyOn(console, "error").mockImplementation(() => {});
   mockUseSession.mockReturnValue({
     data: { user: { username: "tester", role: UserRole.SUPER_ADMIN } },
   });
   mockCheckDBForData.mockResolvedValue(true);
   mockGetUserByUsername.mockResolvedValue({ items: [{ id: "u1" }] });
-});
-
-afterEach(() => {
-  (console.error as jest.Mock).mockRestore();
 });
 
 describe("QuerySelection", () => {
