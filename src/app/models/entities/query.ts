@@ -3,10 +3,7 @@ import { UserGroupMembership } from "./users";
 import { DibbsValueSet } from "./valuesets";
 import { MedicalRecordSections } from "@/app/(pages)/queryBuilding/utils";
 import { PatientMatchData } from "@/app/backend/fhir-servers/service";
-import {
-  isValidPhoneNumber,
-  parsePhoneNumberWithError,
-} from "libphonenumber-js";
+import { ParseError, parsePhoneNumberWithError } from "libphonenumber-js";
 /**
  * Minimal saved-query representation for list/dropdown rendering, where the
  * full nested valueset data isn't needed.
@@ -84,24 +81,33 @@ export type FullPatientRequest = PatientDiscoveryRequest &
 export function validatedPatientSearch(
   request: PatientDiscoveryRequest,
 ): boolean {
-  const { firstName, lastName, dob, mrn, phone, email, address } = request;
-  if (!firstName || !lastName || !dob) {
+  try {
+    const { firstName, lastName, dob, mrn, phone, email, address } = request;
+    if (!firstName || !lastName || !dob) {
+      return false;
+    }
+
+    const hasMRN = !!mrn;
+    const hasEmail = !!email;
+    const hasPhone = !!phone;
+
+    let hasCompleteAddress = false;
+    if (address) {
+      hasCompleteAddress =
+        !!address.street1 && !!address.city && !!address.state && !!address.zip;
+    }
+
+    if (hasPhone && !parsePhoneNumberWithError(phone, "US").isPossible()) {
+      return false;
+    }
+
+    return hasMRN || hasCompleteAddress || hasPhone || hasEmail;
+  } catch (e: unknown) {
+    if (e instanceof ParseError) {
+      console.warn("Parsing of phone number failed: ");
+    } else {
+      console.warn("Patient search field validation failed: ");
+    }
     return false;
   }
-
-  const hasMRN = !!mrn;
-  const hasEmail = !!email;
-  const hasPhone = !!phone;
-
-  let hasCompleteAddress = false;
-  if (address) {
-    hasCompleteAddress =
-      !!address.street1 && !!address.city && !!address.state && !!address.zip;
-  }
-
-  if (hasPhone && !parsePhoneNumberWithError(phone, "US").isPossible()) {
-    return false;
-  }
-
-  return hasMRN || hasCompleteAddress || hasPhone || hasEmail;
 }
