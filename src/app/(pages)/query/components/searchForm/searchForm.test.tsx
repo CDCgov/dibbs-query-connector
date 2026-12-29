@@ -500,10 +500,51 @@ describe("SearchForm", () => {
         /first name, last name, and date of birth are required/i,
       ),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Field is required.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Field is required").length).toBeGreaterThan(0);
     expect(patientDiscoveryQuery).not.toHaveBeenCalled();
     expect(setLoading).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["", false],
+    ["555-123-4567", false],
+    ["123", true],
+  ])(
+    "for phone number '%s', shows the phone error: %s",
+    async (phone, shown) => {
+      (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams(""));
+
+      const { user } = renderWithUser(
+        <RootProviderMock currentPage="/query">
+          <SearchForm
+            setMode={jest.fn()}
+            setLoading={jest.fn()}
+            setPatientDiscoveryQueryResponse={jest.fn()}
+            selectedFhirServer="Default server"
+            setFhirServer={jest.fn()}
+            fhirServers={["Default server"]}
+            setUncertainMatchError={jest.fn()}
+            setSearchFormValues={jest.fn()}
+          />
+        </RootProviderMock>,
+      );
+
+      if (phone) {
+        await user.type(
+          screen.getByRole("textbox", { name: "Phone number" }),
+          phone,
+        );
+      }
+      // The name fields stay empty, so the form as a whole is invalid.
+      await user.click(
+        screen.getByRole("button", { name: "Search for patient" }),
+      );
+
+      expect(
+        screen.queryAllByText(/Phone numbers are accepted in following format/),
+      ).toHaveLength(shown ? 1 : 0);
+    },
+  );
 
   it("handles an uncertain-match response by flagging the error and clearing results", async () => {
     (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams(""));

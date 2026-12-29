@@ -335,6 +335,7 @@ exports[`SearchForm does not prefill address with bad data 1`] = `
               data-testid="textInput"
               id="phone"
               name="phone"
+              title="Phone numbers are accepted in following format: 111-111-1111"
               type="tel"
               value=""
             />
@@ -1181,6 +1182,7 @@ exports[`SearchForm does not prefill fhir server with bad data 1`] = `
               data-testid="textInput"
               id="phone"
               name="phone"
+              title="Phone numbers are accepted in following format: 111-111-1111"
               type="tel"
               value=""
             />
@@ -2016,6 +2018,7 @@ exports[`SearchForm prefills form fields from query params 1`] = `
               data-testid="textInput"
               id="phone"
               name="phone"
+              title="Phone numbers are accepted in following format: 111-111-1111"
               type="tel"
               value=""
             />
@@ -2851,6 +2854,7 @@ exports[`SearchForm renders fhir server form options on button click 1`] = `
               data-testid="textInput"
               id="phone"
               name="phone"
+              title="Phone numbers are accepted in following format: 111-111-1111"
               type="tel"
               value=""
             />
@@ -3686,6 +3690,7 @@ exports[`SearchForm renders the patient search form 1`] = `
               data-testid="textInput"
               id="phone"
               name="phone"
+              title="Phone numbers are accepted in following format: 111-111-1111"
               type="tel"
               value=""
             />

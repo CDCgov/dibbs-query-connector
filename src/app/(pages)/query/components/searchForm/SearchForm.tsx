@@ -33,6 +33,8 @@ import styles from "../searchForm/searchForm.module.scss";
 import { FormatPhoneAsDigits } from "@/app/utils/format-service";
 import TitleBox from "../stepIndicator/TitleBox";
 import {
+  isValidEmailList,
+  isValidPhoneList,
   PatientDiscoveryRequest,
   validatedPatientSearch,
 } from "@/app/models/entities/query";
@@ -169,6 +171,10 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
     setEmail(hyperUnluckyPatient.Email);
   }, [fhirServers]);
 
+  const emailRuleHint =
+    "Email addresses are accepted in following format: name@example.com";
+  const phoneRuleHint =
+    "Phone numbers are accepted in following format: 111-111-1111";
   const nameRegex = "^[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF\\-'. ]+$";
   const nameRuleHint =
     "Enter a name using only letters, hyphens, apostrophes, spaces, or periods.";
@@ -225,7 +231,39 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
             aria-label="warning icon indicating an error is present"
             className={styles.errorMessage}
           />
-          Field is required.
+          Field is required
+        </div>
+      )
+    );
+  }
+
+  function renderPhoneError(value: string) {
+    return (
+      formTouched &&
+      value &&
+      !isValidPhoneList(FormatPhoneAsDigits(value)) && (
+        <div className={styles.errorMessage}>
+          <Icon.Error
+            aria-label="warning icon indicating an error is present"
+            className={styles.errorMessage}
+          />
+          {phoneRuleHint}
+        </div>
+      )
+    );
+  }
+
+  function renderEmailError(value: string) {
+    return (
+      formTouched &&
+      value &&
+      !isValidEmailList(value) && (
+        <div className={styles.errorMessage}>
+          <Icon.Error
+            aria-label="warning icon indicating an error is present"
+            className={styles.errorMessage}
+          />
+          {emailRuleHint}
         </div>
       )
     );
@@ -523,11 +561,13 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
                 id="phone"
                 name="phone"
                 type="tel"
+                title={phoneRuleHint}
                 value={phone}
                 onChange={(event) => {
                   setPhone(event.target.value);
                 }}
               />
+              {renderPhoneError(phone)}
             </div>
           </div>
           <div className="grid-row grid-gap margin-bottom-4">
@@ -547,6 +587,7 @@ const SearchForm: React.FC<SearchFormProps> = function SearchForm({
                   setEmail(event.target.value);
                 }}
               />
+              {renderEmailError(email)}
             </div>
           </div>
           <div className="grid-row grid-gap margin-bottom-4">
